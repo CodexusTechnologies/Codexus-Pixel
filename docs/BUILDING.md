@@ -5,6 +5,7 @@ Codexus Pixel uses one shared editor (in `src`) that is packaged for every platf
 <table>
   <tr><th align="left">Platform</th><th align="left">Technology</th><th align="left">Location</th></tr>
   <tr><td>Web</td><td>Vite production build</td><td><code>dist</code></td></tr>
+  <tr><td>AI</td><td>ONNX Runtime Web with the U2Net small model</td><td><code>src/ai</code> and <code>public/models</code></td></tr>
   <tr><td>Windows, macOS, Linux</td><td>Electron with electron builder</td><td><code>desktop</code></td></tr>
   <tr><td>Android and iOS</td><td>Capacitor 8</td><td>Generated into <code>android</code> and <code>ios</code></td></tr>
   <tr><td>HarmonyOS NEXT</td><td>ArkTS with ArkWeb</td><td><code>harmonyos</code></td></tr>
@@ -89,6 +90,7 @@ base64 -w0 codexus-pixel.jks   # paste the output into ANDROID_KEYSTORE_BASE64
 npm run build
 pip install playwright && python3 -m playwright install chromium
 python3 tests/smoke_test.py
+python3 tests/features_test.py
 ```
 
 ## Screenshots

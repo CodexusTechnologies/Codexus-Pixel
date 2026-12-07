@@ -5,7 +5,7 @@
 <h1 align="center">Codexus Pixel</h1>
 
 <p align="center">
-  <b>Professional photo editing and design. One creative studio for every device.</b><br>
+  <b>Professional photo editing, AI tools and design. One creative studio for every device.</b><br>
   Made by <b>Codexus Technologies</b>
 </p>
 
@@ -28,12 +28,12 @@
 
 ## What is Codexus Pixel?
 
-Codexus Pixel is a complete creative studio for photos and graphics. It brings layers, precision tools, studio grade adjustments, creative filters and one click looks into a single, beautifully simple workspace that feels at home on a desktop computer, a tablet or a phone.
+Codexus Pixel is a complete creative studio for photos and graphics. It brings AI background removal, layers with masks and styles, precision selection and retouching tools, studio grade adjustments, creative filters and one click looks into a single, beautifully simple workspace that feels at home on a desktop computer, a tablet or a phone.
 
-Open a photo, retouch it, add text and shapes, apply a signature look and export a perfect file in seconds. Everything happens right on your device, so your images stay private and the editor stays fast, even without an internet connection.
+Open a photo, remove its background with one click, retouch blemishes, add live editable text, apply a signature look and export a perfect file in seconds. Everything, including the AI, runs right on your device, so your images stay private and the editor keeps working without an internet connection.
 
 <p align="center">
-  <img src="docs/screenshots/02-editor.png" alt="Codexus Pixel editor" width="100%">
+  <img src="docs/screenshots/04-ai-remove-background.png" alt="AI background removal in Codexus Pixel" width="100%">
 </p>
 
 ## Why people choose Codexus Pixel
@@ -41,30 +41,30 @@ Open a photo, retouch it, add text and shapes, apply a signature look and export
 <table>
   <tr>
     <td width="33%" valign="top">
+      <h3>🤖 AI built in</h3>
+      Remove a background, select the subject, blur the background like a portrait lens or place the subject on a new background. One click each, fully on device.
+    </td>
+    <td width="33%" valign="top">
       <h3>🎨 Pro tools, zero clutter</h3>
-      Twelve focused tools, eleven adjustments, ten filters and twelve creative looks, organized so that every feature is one or two clicks away.
+      Nineteen tools, fifteen adjustments, seventeen filters and twelve creative looks, organized so that every feature is one or two clicks away.
     </td>
     <td width="33%" valign="top">
       <h3>📱 Every device, one experience</h3>
       Install it on Windows, macOS, Linux, Android, iOS and HarmonyOS, or simply open it in a browser. The interface adapts to mouse, touch and pen.
     </td>
-    <td width="33%" valign="top">
-      <h3>🔒 Private by design</h3>
-      Photos are processed locally on your device. No account, no uploads, no tracking. Your work belongs to you.
-    </td>
   </tr>
   <tr>
     <td width="33%" valign="top">
-      <h3>⚡ Instant results</h3>
-      Live previews on every adjustment and filter, smart one click looks and Auto Enhance give beautiful results in seconds.
-    </td>
-    <td width="33%" valign="top">
       <h3>🧱 Real layers</h3>
-      Unlimited layers with sixteen blend modes, opacity, visibility, reordering, merging and flattening for flexible, professional composition.
+      Unlimited layers with layer masks, drop shadow, stroke and glow styles, sixteen blend modes and live text that stays editable.
     </td>
     <td width="33%" valign="top">
-      <h3>↩️ Fearless editing</h3>
-      A visual History panel with up to 40 steps of undo and redo lets you jump back to any recent step with one tap.
+      <h3>🩹 Flawless retouching</h3>
+      Spot Healing, Content Aware Fill, Clone Stamp, Dodge, Burn, Sponge, Smudge and brush based blur and sharpen.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🔒 Private by design</h3>
+      No account, no uploads, no tracking. Your work is protected by automatic session recovery and belongs only to you.
     </td>
   </tr>
 </table>
@@ -83,12 +83,12 @@ Choose your device below. Every file is published on the <a href="https://github
   </tr>
   <tr>
     <td>🪟 <b>Windows 10 and 11</b></td>
-    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_Setup_1.0.0_Windows_x64.exe"><b>Installer (.exe)</b></a><br><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_Portable_1.0.0_Windows.exe">Portable version (.exe)</a></td>
+    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_Setup_1.1.0_Windows_x64.exe"><b>Installer (.exe)</b></a><br><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_Portable_1.1.0_Windows.exe">Portable version (.exe)</a></td>
     <td>Guided setup with desktop and Start menu shortcuts. The portable version runs without installing.</td>
   </tr>
   <tr>
     <td>🍎 <b>macOS 12 and newer</b></td>
-    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.0.0_macOS_Universal.dmg"><b>Disk image (.dmg)</b></a></td>
+    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.1.0_macOS_Universal.dmg"><b>Disk image (.dmg)</b></a></td>
     <td>Universal app for Apple silicon and Intel Macs.</td>
   </tr>
   <tr>
@@ -98,17 +98,17 @@ Choose your device below. Every file is published on the <a href="https://github
   </tr>
   <tr>
     <td>🤖 <b>Android 7 and newer</b></td>
-    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.0.0_Android.apk"><b>App (.apk)</b></a></td>
+    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.1.0_Android.apk"><b>App (.apk)</b></a></td>
     <td>Phones and tablets. Also runs on HarmonyOS 2, 3 and 4 devices that support Android apps.</td>
   </tr>
   <tr>
     <td>📱 <b>iPhone and iPad (iOS 15 and newer)</b></td>
-    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.0.0_iOS.ipa"><b>App (.ipa)</b></a></td>
-    <td>Install with a sideloading tool today. App Store and TestFlight distribution are prepared in the build pipeline.</td>
+    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.1.0_iOS.ipa"><b>App (.ipa)</b></a></td>
+    <td>Install with a sideloading tool today, or use the web app from the home screen. App Store and TestFlight distribution are prepared in the build pipeline.</td>
   </tr>
   <tr>
     <td>🔷 <b>HarmonyOS NEXT (5 and newer)</b></td>
-    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.0.0_HarmonyOS_Project.zip"><b>App project (.zip)</b></a></td>
+    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.1.0_HarmonyOS_Project.zip"><b>App project (.zip)</b></a></td>
     <td>Ready to open in DevEco Studio and sign as a HAP for AppGallery.</td>
   </tr>
   <tr>
@@ -126,27 +126,35 @@ Step by step instructions for every platform are in the <a href="docs/INSTALLATI
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/01-welcome.png" alt="Welcome screen"><br><b>Welcome screen.</b> Open a photo, start a blank canvas or pick a ready made size for social media, video, print and web.</td>
-    <td width="50%"><img src="docs/screenshots/03-looks.png" alt="One click looks"><br><b>One click looks.</b> Twelve signature styles with live thumbnails of your own photo. Shown here: Golden Hour.</td>
+    <td width="50%"><img src="docs/screenshots/04-ai-remove-background.png" alt="Remove background"><br><b>Remove Background.</b> The AI finds the subject and hides the background with an editable layer mask, so you can refine every edge.</td>
+    <td width="50%"><img src="docs/screenshots/05-ai-new-background.png" alt="New background"><br><b>New Background.</b> Place the subject on a color, a gradient or another photo in one step.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/04-adjustments.png" alt="Adjustments with live preview"><br><b>Adjustments with live preview.</b> Every slider updates the photo instantly, and Preview lets you compare before and after.</td>
-    <td width="50%"><img src="docs/screenshots/05-layers.png" alt="Layers text and shapes"><br><b>Layers, text and shapes.</b> Build designs with separate layers, blend modes and opacity.</td>
+    <td width="50%"><img src="docs/screenshots/06-text.png" alt="Live text"><br><b>Live text on the canvas.</b> Click and type directly on the image. Font, size, weight, spacing, outline and label background update instantly, and the text stays editable.</td>
+    <td width="50%"><img src="docs/screenshots/07-layer-style.png" alt="Layer styles"><br><b>Layer styles.</b> Drop shadow, stroke and outer glow on any layer, adjustable at any time.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/06-crop.png" alt="Crop tool"><br><b>Precise cropping.</b> Rule of thirds guides, live dimensions and ratio presets for square, portrait, wide and story formats.</td>
-    <td width="50%"><img src="docs/screenshots/07-filters.png" alt="Filters"><br><b>Creative filters.</b> Tilt Shift, Clarity, Soft Glow, Smart Sharpen, Film Grain and more.</td>
+    <td width="50%"><img src="docs/screenshots/08-transform.png" alt="Free transform"><br><b>Free Transform.</b> Move, scale, stretch, rotate and flip any layer or selection with precise handles.</td>
+    <td width="50%"><img src="docs/screenshots/09-curves.png" alt="Curves"><br><b>Curves.</b> Shape tones per channel on a live histogram, with ready made presets.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/08-menu.png" alt="Menus"><br><b>Clear menus.</b> Every command is labeled with its keyboard shortcut.</td>
-    <td width="50%"><img src="docs/screenshots/09-export.png" alt="Export"><br><b>Export anywhere.</b> PNG, JPEG and WebP with quality and scale control.</td>
+    <td width="50%"><img src="docs/screenshots/03-looks.png" alt="One click looks"><br><b>One click looks.</b> Twelve signature styles previewed on your own photo.</td>
+    <td width="50%"><img src="docs/screenshots/10-selection.png" alt="Selections"><br><b>Smart selections.</b> Marquee, ellipse, freehand and polygon lasso, Magic Wand and AI Select Subject, with add, subtract, intersect and feather.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/11-filters.png" alt="Filters"><br><b>Creative filters.</b> Tilt Shift, Motion Blur, Oil Paint, Pencil Sketch, Noise Reduction and many more.</td>
+    <td width="50%"><img src="docs/screenshots/12-menu.png" alt="AI menu"><br><b>AI menu.</b> Every smart action in one place, each with a keyboard shortcut.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/01-welcome.png" alt="Welcome screen"><br><b>Welcome screen.</b> Open a photo, start from a ready made size, try the samples or recover your last session.</td>
+    <td width="50%"><img src="docs/screenshots/13-export.png" alt="Export"><br><b>Export anywhere.</b> PNG, JPEG, WebP and PDF with quality and scale control.</td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/10-mobile-editor.png" alt="Codexus Pixel on a phone" width="260">
+  <img src="docs/screenshots/14-mobile-editor.png" alt="Codexus Pixel on a phone" width="260">
   &nbsp;&nbsp;&nbsp;
-  <img src="docs/screenshots/11-mobile-panels.png" alt="Panels on a phone" width="260">
+  <img src="docs/screenshots/15-mobile-panels.png" alt="Panels on a phone" width="260">
   <br>
   <b>Designed for touch.</b> On phones the tools move to a thumb friendly bar, panels slide up from the bottom, and you can pinch to zoom and pan with two fingers.
 </p>
@@ -155,73 +163,84 @@ Step by step instructions for every platform are in the <a href="docs/INSTALLATI
 
 ## Feature tour
 
+### 🤖 AI tools (on device)
+
+* **Remove Background** isolates the main subject with a soft, editable layer mask
+* **Select Subject** turns the subject into a selection for any edit
+* **Blur Background** creates a portrait style depth of field
+* **New Background** replaces the background with a color, a gradient or a photo
+* **Content Aware Fill** removes the selected object and fills the area with matching texture
+* **Auto Enhance** balances exposure and color automatically
+* **Enlarge 2x** doubles the resolution with detail enhancement
+
 ### 🛠️ Tools
 
 <table>
   <tr><th align="left">Tool</th><th align="left">Shortcut</th><th align="left">What it does</th></tr>
-  <tr><td>Move</td><td><kbd>V</kbd></td><td>Moves a whole layer or just the selected pixels. Arrow keys nudge by one pixel, Shift by ten.</td></tr>
-  <tr><td>Rectangle Select</td><td><kbd>M</kbd></td><td>Limits every edit, filter and adjustment to the selected area. Supports copy, cut, paste, clear and fill.</td></tr>
+  <tr><td>Move</td><td><kbd>V</kbd></td><td>Moves a layer, a mask or only the selected pixels. Arrow keys nudge by one pixel, Shift by ten.</td></tr>
+  <tr><td>Free Transform</td><td><kbd>Q</kbd> or <kbd>Ctrl</kbd>+<kbd>T</kbd></td><td>Scale, stretch, rotate and flip a layer or selection with handles.</td></tr>
+  <tr><td>Marquee Select</td><td><kbd>M</kbd></td><td>Rectangle and ellipse selections with add, subtract, intersect and feather.</td></tr>
+  <tr><td>Lasso</td><td><kbd>L</kbd></td><td>Freehand and polygon selections.</td></tr>
+  <tr><td>Magic Wand</td><td><kbd>W</kbd></td><td>Selects similar colors with tolerance, contiguous and all layers options, plus one click Select Subject.</td></tr>
   <tr><td>Crop</td><td><kbd>C</kbd></td><td>Crops with guides and ratio presets: Free, Square, Portrait, Wide, 4:3 and Story.</td></tr>
-  <tr><td>Brush</td><td><kbd>B</kbd></td><td>Smooth painting with size, hardness and opacity. Reacts to pen pressure on tablets and stylus devices.</td></tr>
-  <tr><td>Eraser</td><td><kbd>E</kbd></td><td>Soft or hard erasing to transparency.</td></tr>
-  <tr><td>Paint Bucket</td><td><kbd>G</kbd></td><td>Fills similar colors with adjustable tolerance, opacity and contiguous mode.</td></tr>
-  <tr><td>Gradient</td><td><kbd>K</kbd></td><td>Linear and radial gradients, including fade to transparent.</td></tr>
-  <tr><td>Shapes</td><td><kbd>U</kbd></td><td>Rectangles with rounded corners, ellipses, lines, arrows and stars. Each shape is created on its own layer.</td></tr>
-  <tr><td>Text</td><td><kbd>T</kbd></td><td>Multi line text with font, size, weight, italic, alignment, color and soft shadow.</td></tr>
+  <tr><td>Brush</td><td><kbd>B</kbd></td><td>Smooth painting with size, hardness, opacity and pen pressure. On a layer mask it reveals pixels.</td></tr>
+  <tr><td>Eraser</td><td><kbd>E</kbd></td><td>Soft or hard erasing. On a layer mask it hides pixels without deleting them.</td></tr>
+  <tr><td>Clone Stamp</td><td><kbd>S</kbd></td><td>Copies one area of the image onto another, with an aligned source.</td></tr>
+  <tr><td>Spot Healing</td><td><kbd>J</kbd></td><td>Paint over blemishes, dust or small objects and they disappear into matching texture.</td></tr>
+  <tr><td>Retouch Brush</td><td><kbd>O</kbd></td><td>Dodge, Burn, Sponge, Desaturate, Blur and Sharpen with a brush.</td></tr>
+  <tr><td>Smudge</td><td><kbd>R</kbd></td><td>Pushes and blends paint like a finger on wet paint.</td></tr>
+  <tr><td>Paint Bucket</td><td><kbd>G</kbd></td><td>Fills similar colors with tolerance, opacity and contiguous mode.</td></tr>
+  <tr><td>Gradient</td><td><kbd>K</kbd></td><td>Linear, radial and angle gradients, including fade to transparent.</td></tr>
+  <tr><td>Shapes</td><td><kbd>U</kbd></td><td>Rounded rectangles, ellipses, polygons, stars, hearts, lines and arrows, each on its own layer.</td></tr>
+  <tr><td>Text</td><td><kbd>T</kbd></td><td>Live text typed directly on the image with font, size, weight, italic, alignment, spacing, outline and label background.</td></tr>
   <tr><td>Eyedropper</td><td><kbd>I</kbd></td><td>Picks any color from the image. Alt click picks the secondary color.</td></tr>
   <tr><td>Hand</td><td><kbd>H</kbd></td><td>Pans around the canvas. Hold Space with any tool for quick panning.</td></tr>
   <tr><td>Zoom</td><td><kbd>Z</kbd></td><td>Zooms from 1% up to 6400% with a pixel grid at high magnification.</td></tr>
 </table>
 
+### 🧱 Layers
+
+* Unlimited layers with visibility, opacity, names and sixteen blend modes
+* **Layer masks**: add from a selection, paint to refine, invert, turn off, apply or delete
+* **Layer styles**: drop shadow, stroke and outer glow that stay editable
+* **Live text layers** that can be edited again at any time
+* Layer via Copy and Layer via Cut, duplicate, reorder, merge down, rasterize and flatten
+
+### 🎯 Selections
+
+All, Deselect, Inverse, Subject (AI), Layer Pixels, Feather, Expand and Contract. Every paint tool, adjustment, filter and look respects the selection, including soft feathered edges.
+
 ### 🌗 Adjustments
 
-All adjustments open with live preview and can be limited to a selection.
+Every adjustment has a live preview and can be limited to a selection.
 
-* **Auto Enhance** balances exposure and color automatically with one click
-* **Brightness and Contrast**
-* **Hue and Saturation** with lightness control
-* **Vibrance** that boosts muted colors while protecting areas that are already vivid
-* **Exposure** with offset and gamma
-* **Shadows and Highlights** to lift dark areas and recover bright skies
-* **Temperature and Tint** for warm or cool white balance
-* **Levels** with input, midtone and output control
-* **Color Balance** across cyan and red, magenta and green, yellow and blue
-* **Posterize** and **Threshold** for graphic effects
-* **Invert**, **Black and White** and **Sepia** in one click
+* **Curves** with per channel editing, histogram and presets
+* **Brightness and Contrast**, **Hue and Saturation**, **Vibrance**, **Exposure**
+* **Shadows and Highlights**, **Temperature and Tint**, **Levels**, **Color Balance**
+* **Photo Filter**, **Gradient Map**, **Black and White Mixer**, **Dehaze**
+* **Posterize** and **Threshold**
+* **Auto Enhance**, **Invert**, **Black and White** and **Sepia** in one click
 
 ### ✨ Filters
 
-* **Gaussian Blur** up to 100 pixels
-* **Smart Sharpen** with amount, radius and threshold
-* **Clarity** for crisp local contrast and texture
-* **Soft Glow** for a dreamy luminous finish
-* **Tilt Shift** for a miniature world effect
-* **Vignette** in dark or light style with size and feather
-* **Film Grain** in color or monochrome
-* **Pixelate**, **Emboss** and **Find Edges**
+Gaussian Blur, Smart Sharpen, Clarity, Soft Glow, Tilt Shift, Vignette, Film Grain, Pixelate, Emboss, Find Edges, Motion Blur, Zoom Blur, Noise Reduction, Oil Paint, Pencil Sketch, Halftone and RGB Split.
 
 ### 🎞️ One click looks
 
-Vivid, Punch, Cinematic, Golden Hour, Cool Breeze, Vintage, Matte Fade, Dreamy, Noir, Mono Film, Sepia and Auto Enhance. Each look previews on a thumbnail of your own photo before you apply it, and every look can be undone.
-
-### 🧱 Layers
-
-* Unlimited layers, each with its own visibility, opacity and name
-* Sixteen blend modes: Normal, Multiply, Screen, Overlay, Darken, Lighten, Color Dodge, Color Burn, Hard Light, Soft Light, Difference, Exclusion, Hue, Saturation, Color and Luminosity
-* New, duplicate, delete, reorder, merge down and flatten
-* Place any image as a new layer by dropping it onto the canvas or pasting it
+Vivid, Punch, Cinematic, Golden Hour, Cool Breeze, Vintage, Matte Fade, Dreamy, Noir, Mono Film, Sepia and Auto Enhance, each previewed on your own photo.
 
 ### 🖼️ Image commands
 
-Image size with high quality resampling, canvas size with nine anchor positions, rotate by 90 or 180 degrees, flip horizontal and vertical, crop to selection and flatten.
+Image size with high quality resampling, canvas size with nine anchor positions, Enlarge 2x, rotate, Straighten with automatic crop, flip, crop to selection, trim transparent edges and flatten.
 
 ### 💾 Files and formats
 
 * **Opens** JPEG, PNG, WebP, GIF, BMP, AVIF and HEIC where the device supports it, with automatic orientation from camera data
-* **Exports** PNG with transparency, JPEG and WebP with quality and scale from 10% to 400%
-* **Project files (.cxp)** keep every layer, blend mode and opacity so you can continue later on any device
+* **Exports** PNG with transparency, JPEG, WebP and PDF with quality and scale from 10% to 400%
+* **Project files (.cxp)** keep every layer, mask, style and live text so you can continue later on any device
+* **Session recovery** keeps a safety copy of your work and offers to restore it after an unexpected close
 * **Drag and drop** and **paste from clipboard** for fast workflows
-* On phones, exported images open the system share sheet so you can save to the gallery or send them straight to any app
+* On phones, exported images open the system share sheet so you can save them to the gallery or send them to any app
 
 ### 📐 Ready made canvas sizes
 
@@ -229,11 +248,12 @@ Full HD, Ultra HD, social post, social portrait, story and reel, video thumbnail
 
 ### ⌨️ Keyboard first, touch friendly
 
-Every major command has a shortcut (press <kbd>?</kbd> inside the app for the full list). On touch screens you get pinch to zoom, two finger panning and a thumb friendly tool bar. Pen pressure is supported on stylus devices.
+Every major command has a shortcut (press <kbd>?</kbd> inside the app for the full list). On touch screens you get pinch to zoom, two finger panning and a thumb friendly tool bar. Pen pressure is supported on stylus devices. A grid overlay and full screen mode help with precise layouts.
 
 ## Who is it for?
 
-* **Photographers** who want fast, high quality corrections and signature looks
+* **Photographers** who want fast corrections, clean retouching and signature looks
+* **Online sellers** who need clean product photos with removed or replaced backgrounds
 * **Designers and marketers** who create social media posts, banners, thumbnails and print layouts
 * **Businesses and teams** that need one editor across every company device
 * **Students and educators** who need a capable editor that runs anywhere, even in a browser
@@ -241,7 +261,7 @@ Every major command has a shortcut (press <kbd>?</kbd> inside the app for the fu
 
 ## Privacy and security
 
-* All image processing runs locally on your device
+* All image processing, including every AI feature, runs locally on your device
 * No sign in, no cloud upload and no analytics
 * The desktop app runs with strict isolation between the interface and the system
 * Projects and exports are saved only where you choose
@@ -260,16 +280,16 @@ The icon tells the story of the product at a glance:
 
 ## Built for the future
 
-Codexus Pixel is built on one shared editing engine that powers every platform. Each improvement reaches Windows, macOS, Linux, Android, iOS, HarmonyOS and the web at the same moment, and every release is produced automatically by the build pipeline in this repository.
+Codexus Pixel is built on one shared editing engine that powers every platform. Each improvement reaches Windows, macOS, Linux, Android, iOS, HarmonyOS and the web at the same moment, and every release is produced and tested automatically by the build pipeline in this repository.
 
 Planned for upcoming releases:
 
-* Lasso, magic wand and AI powered subject selection
-* Layer masks and adjustment layers
-* Healing brush and clone stamp
-* Curves and selective color
-* RAW photo support
-* Batch export and presets sharing
+* Adjustment layers and layer groups
+* Generative fill and object aware AI selection
+* RAW photo and PSD file support
+* Pen tool with vector paths
+* Multiple documents in tabs
+* Batch export and shared presets
 * Cloud sync between devices for teams
 
 ## Repository structure
@@ -277,21 +297,22 @@ Planned for upcoming releases:
 ```
 Codexus Pixel
 ├── src/                  Editor source code
-│   ├── core/             Document, layers, history and viewport
-│   ├── engine/           Adjustments, filters and looks
-│   ├── tools/            All painting, selection and design tools
-│   ├── ui/               Dialogs and icons
-│   ├── io/               Opening, saving and exporting on every platform
+│   ├── ai/               On device AI (background removal and subject selection)
+│   ├── core/             Document, layers, selections, history and viewport
+│   ├── engine/           Adjustments, filters, looks and content aware healing
+│   ├── tools/            All selection, painting, retouching and design tools
+│   ├── ui/               Dialogs, curves editor and icons
+│   ├── io/               Opening, saving, PDF export and session recovery
 │   ├── main.js           Application shell
 │   └── styles.css        Interface theme
-├── public/               Icons, sample photo and web manifest
+├── public/               Icons, AI model, sample photos and web manifest
 ├── desktop/              Windows, macOS and Linux desktop app
 ├── harmonyos/            HarmonyOS NEXT app project for DevEco Studio
 ├── assets/               App icons and splash screens for every platform
 ├── docs/                 Guides, screenshots and images
 ├── scripts/              Build helpers and screenshot generator
-├── tests/                Automated end to end test
-└── .github/workflows/    Automatic builds and releases
+├── tests/                Automated end to end tests
+└── .github/workflows/    Automatic builds, tests and releases
 ```
 
 ## For developers
@@ -300,6 +321,7 @@ Codexus Pixel
 npm install          # install dependencies
 npm run dev          # start the editor at http://localhost:5173
 npm run build        # production web build in dist
+npm test             # end to end tests (after npm run build)
 npm run desktop      # run the desktop app locally
 npm run dist:win     # Windows installer
 npm run dist:mac     # macOS disk image
@@ -308,7 +330,7 @@ npm run ios          # open the iOS project in Xcode
 npm run harmony:sync # copy the web build into the HarmonyOS project
 ```
 
-Full details, including code signing for every store, are in the <a href="docs/BUILDING.md"><b>Build guide</b></a>.
+Full details, including code signing for every store, are in the <a href="docs/BUILDING.md"><b>Build guide</b></a>. Open source components are listed in the <a href="docs/THIRD_PARTY.md"><b>Third party notices</b></a>.
 
 ## Release process
 
@@ -316,7 +338,7 @@ Every installer is created automatically by GitHub Actions. To publish a new ver
 
 1. Update `version` in `package.json`
 2. Add the changes to `CHANGELOG.md`
-3. Create and push a tag, for example `git tag v1.1.0 && git push origin v1.1.0`
+3. Run the **Build and Release** workflow from the Actions tab, or push a tag such as `v1.2.0`
 
 The pipeline builds Windows, macOS, Linux, Android, iOS, HarmonyOS and web packages and attaches them to a new release. The web app is redeployed on every update to the main branch.
 

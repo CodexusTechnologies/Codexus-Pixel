@@ -1,11 +1,18 @@
 // Codexus Pixel desktop shell for Windows, macOS and Linux.
-const { app, BrowserWindow, Menu, shell, nativeImage } = require('electron');
+const { app, BrowserWindow, Menu, shell, nativeImage, protocol, net } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+const { pathToFileURL } = require('node:url');
 
 const isMac = process.platform === 'darwin';
+const DIST = path.join(__dirname, '..', 'dist');
 let win = null;
 let pendingFile = null;
+
+// The editor is served from a private app:// origin so the AI engine and storage work like on the web.
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+]);
 
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp', cxp: 'application/json' };
 
@@ -32,7 +39,7 @@ function createWindow() {
     minHeight: 600,
     backgroundColor: '#0f1424',
     title: 'Codexus Pixel',
-    icon: nativeImage.createFromPath(path.join(__dirname, '..', 'dist', 'icons', 'icon-512.png')),
+    icon: nativeImage.createFromPath(path.join(DIST, 'icons', 'icon-512.png')),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -43,18 +50,16 @@ function createWindow() {
     },
   });
   win.once('ready-to-show', () => win.show());
-  win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  win.loadURL('app://pixel/index.html');
   win.webContents.on('did-finish-load', () => {
     if (pendingFile) { const f = pendingFile; pendingFile = null; sendFile(f); }
   });
-  // External links open in the system browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
 }
 
-// The editor has its own menus. macOS still needs an app menu for Quit, Hide and native paste.
 Menu.setApplicationMenu(isMac
   ? Menu.buildFromTemplate([
     { role: 'appMenu' },
@@ -72,6 +77,15 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.on('open-file', (e, filePath) => { e.preventDefault(); sendFile(filePath); });
   app.whenReady().then(() => {
+    const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.onnx': 'application/octet-stream' };
+    protocol.handle('app', async (request) => {
+      const { pathname } = new URL(request.url);
+      const file = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
+      if (!file.startsWith(DIST)) return new Response('Not found', { status: 404 });
+      const res = await net.fetch(pathToFileURL(file).toString());
+      const type = TYPES[path.extname(file).toLowerCase()];
+      return type ? new Response(res.body, { status: res.status, headers: { 'content-type': type } }) : res;
+    });
     createWindow();
     pendingFile = pendingFile || fileFromArgs(process.argv);
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

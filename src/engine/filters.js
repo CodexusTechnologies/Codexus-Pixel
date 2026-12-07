@@ -93,6 +93,19 @@ export function gaussian(data, w, h, sigma) {
   return a;
 }
 
+export function gaussianAlpha(img, sigma) {
+  if (sigma < 0.3) return;
+  const out = gaussian(img.data, img.width, img.height, sigma);
+  const d = img.data;
+  for (let i = 3; i < d.length; i += 4) d[i] = out[i];
+}
+
+function sample(d, w, h, x, y, c) {
+  const xi = x < 0 ? 0 : x >= w ? w - 1 : x | 0;
+  const yi = y < 0 ? 0 : y >= h ? h - 1 : y | 0;
+  return d[(yi * w + xi) * 4 + c];
+}
+
 function convolve(img, k, { bias = 0, gray = false } = {}) {
   const { width: w, height: h, data: d } = img;
   const src = Uint8ClampedArray.from(d);
@@ -310,4 +323,185 @@ export const FILTERS = [
       }
     },
   },
+  {
+    id: 'motion-blur',
+    name: 'Motion Blur',
+    params: [
+      { id: 'angle', label: 'Angle', min: -90, max: 90, value: 0, unit: '°' },
+      { id: 'distance', label: 'Distance', min: 1, max: 120, value: 24, unit: ' px' },
+    ],
+    apply(img, p) {
+      const { width: w, height: h, data: d } = img;
+      const src = Uint8ClampedArray.from(d);
+      const a = (p.angle * Math.PI) / 180;
+      const n = Math.max(2, Math.round(p.distance));
+      const dx = Math.cos(a); const dy = Math.sin(a);
+      const steps = Math.min(n, 48);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let r = 0; let g = 0; let b = 0; let al = 0;
+          for (let k = 0; k < steps; k++) {
+            const t = (k / (steps - 1) - 0.5) * n;
+            const sx = x + dx * t; const sy = y + dy * t;
+            r += sample(src, w, h, sx, sy, 0); g += sample(src, w, h, sx, sy, 1);
+            b += sample(src, w, h, sx, sy, 2); al += sample(src, w, h, sx, sy, 3);
+          }
+          const i = (y * w + x) * 4;
+          d[i] = r / steps; d[i + 1] = g / steps; d[i + 2] = b / steps; d[i + 3] = al / steps;
+        }
+      }
+    },
+  },
+  {
+    id: 'zoom-blur',
+    name: 'Zoom Blur',
+    params: [
+      { id: 'amount', label: 'Amount', min: 1, max: 100, value: 25 },
+      { id: 'cx', label: 'Center X', min: 0, max: 100, value: 50, unit: '%' },
+      { id: 'cy', label: 'Center Y', min: 0, max: 100, value: 50, unit: '%' },
+    ],
+    apply(img, p) {
+      const { width: w, height: h, data: d } = img;
+      const src = Uint8ClampedArray.from(d);
+      const cx = (p.cx / 100) * w; const cy = (p.cy / 100) * h;
+      const strength = p.amount / 250;
+      const steps = 24;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let r = 0; let g = 0; let b = 0;
+          for (let k = 0; k < steps; k++) {
+            const s = 1 - strength * (k / steps);
+            const sx = cx + (x - cx) * s; const sy = cy + (y - cy) * s;
+            r += sample(src, w, h, sx, sy, 0); g += sample(src, w, h, sx, sy, 1); b += sample(src, w, h, sx, sy, 2);
+          }
+          const i = (y * w + x) * 4;
+          d[i] = r / steps; d[i + 1] = g / steps; d[i + 2] = b / steps;
+        }
+      }
+    },
+  },
+  {
+    id: 'denoise',
+    name: 'Noise Reduction',
+    params: [
+      { id: 'strength', label: 'Strength', min: 1, max: 100, value: 40 },
+      { id: 'detail', label: 'Preserve detail', min: 0, max: 100, value: 50 },
+    ],
+    apply(img, p) {
+      // Edge aware smoothing: blend toward a blur only where local differences are small.
+      const { width: w, height: h, data: d } = img;
+      const bl = gaussian(d, w, h, 1 + p.strength / 25);
+      const t = 8 + (100 - p.detail) * 0.6;
+      for (let i = 0; i < d.length; i += 4) {
+        const diff = (Math.abs(d[i] - bl[i]) + Math.abs(d[i + 1] - bl[i + 1]) + Math.abs(d[i + 2] - bl[i + 2])) / 3;
+        const k = Math.max(0, 1 - diff / t) * (p.strength / 100 + 0.2);
+        const m = Math.min(1, k);
+        for (let c = 0; c < 3; c++) d[i + c] = d[i + c] + (bl[i + c] - d[i + c]) * m;
+      }
+    },
+  },
+  {
+    id: 'oil-paint',
+    name: 'Oil Paint',
+    params: [{ id: 'radius', label: 'Brush size', min: 1, max: 8, value: 3 }],
+    apply(img, p) {
+      // Kuwahara filter: each pixel takes the mean of its calmest neighbouring quadrant.
+      const { width: w, height: h, data: d } = img;
+      const src = Uint8ClampedArray.from(d);
+      const r = Math.round(p.radius);
+      const quads = [[-r, 0, -r, 0], [0, r, -r, 0], [-r, 0, 0, r], [0, r, 0, r]];
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let best = Infinity; let br = 0; let bg = 0; let bb = 0;
+          for (const [x0, x1, y0, y1] of quads) {
+            let sr = 0; let sg = 0; let sb = 0; let sl = 0; let sl2 = 0; let n = 0;
+            for (let yy = y0; yy <= y1; yy++) {
+              const py = Math.min(h - 1, Math.max(0, y + yy));
+              for (let xx = x0; xx <= x1; xx++) {
+                const px = Math.min(w - 1, Math.max(0, x + xx));
+                const o = (py * w + px) * 4;
+                const L = src[o] + src[o + 1] + src[o + 2];
+                sr += src[o]; sg += src[o + 1]; sb += src[o + 2]; sl += L; sl2 += L * L; n++;
+              }
+            }
+            const v = sl2 / n - (sl / n) ** 2;
+            if (v < best) { best = v; br = sr / n; bg = sg / n; bb = sb / n; }
+          }
+          const i = (y * w + x) * 4;
+          d[i] = br; d[i + 1] = bg; d[i + 2] = bb;
+        }
+      }
+    },
+  },
+  {
+    id: 'sketch',
+    name: 'Pencil Sketch',
+    params: [
+      { id: 'detail', label: 'Line detail', min: 1, max: 30, value: 8 },
+      { id: 'darkness', label: 'Darkness', min: 0, max: 100, value: 40 },
+    ],
+    apply(img, p) {
+      const { width: w, height: h, data: d } = img;
+      const g = new Uint8ClampedArray(d.length);
+      for (let i = 0; i < d.length; i += 4) {
+        const v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        g[i] = 255 - v; g[i + 1] = 255 - v; g[i + 2] = 255 - v; g[i + 3] = 255;
+      }
+      const bl = gaussian(g, w, h, p.detail);
+      const dark = 1 + p.darkness / 50;
+      for (let i = 0; i < d.length; i += 4) {
+        const base = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        let v = bl[i] >= 255 ? 255 : Math.min(255, (base * 255) / (255 - bl[i]));
+        v = 255 - (255 - v) * dark;
+        d[i] = v; d[i + 1] = v; d[i + 2] = v;
+      }
+    },
+  },
+  {
+    id: 'halftone',
+    name: 'Halftone',
+    params: [{ id: 'size', label: 'Dot size', min: 3, max: 40, value: 8, unit: ' px' }],
+    apply(img, p) {
+      const { width: w, height: h, data: d } = img;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, w, h);
+      x.fillStyle = '#000';
+      const s = p.size;
+      for (let y = 0; y < h; y += s) {
+        for (let xx = 0; xx < w; xx += s) {
+          const i = ((Math.min(h - 1, y + (s >> 1))) * w + Math.min(w - 1, xx + (s >> 1))) * 4;
+          const L = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+          const r = (s / 2) * Math.sqrt(1 - L) * 1.2;
+          if (r > 0.2) { x.beginPath(); x.arc(xx + s / 2, y + s / 2, r, 0, Math.PI * 2); x.fill(); }
+        }
+      }
+      const out = x.getImageData(0, 0, w, h).data;
+      for (let i = 0; i < d.length; i += 4) { d[i] = out[i]; d[i + 1] = out[i + 1]; d[i + 2] = out[i + 2]; }
+    },
+  },
+  {
+    id: 'rgb-split',
+    name: 'RGB Split',
+    params: [
+      { id: 'offset', label: 'Offset', min: 1, max: 60, value: 10, unit: ' px' },
+      { id: 'angle', label: 'Angle', min: 0, max: 360, value: 0, unit: '°' },
+    ],
+    apply(img, p) {
+      const { width: w, height: h, data: d } = img;
+      const src = Uint8ClampedArray.from(d);
+      const a = (p.angle * Math.PI) / 180;
+      const ox = Math.round(Math.cos(a) * p.offset); const oy = Math.round(Math.sin(a) * p.offset);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          d[i] = sample(src, w, h, x - ox, y - oy, 0);
+          d[i + 2] = sample(src, w, h, x + ox, y + oy, 2);
+        }
+      }
+    },
+  },
 ];
+

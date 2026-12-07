@@ -16,7 +16,10 @@ const MIME: Record<string, string> = {
   'jpeg': 'image/jpeg',
   'svg': 'image/svg+xml',
   'json': 'application/json',
-  'webmanifest': 'application/manifest+json'
+  'webmanifest': 'application/manifest+json',
+  'wasm': 'application/wasm',
+  'mjs': 'text/javascript',
+  'onnx': 'application/octet-stream'
 };
 
 class NativeBridge {

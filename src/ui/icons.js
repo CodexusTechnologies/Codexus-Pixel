@@ -34,6 +34,22 @@ const P = {
   close: '<path d="M18 6 6 18M6 6l12 12"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  transform: '<rect x="5" y="5" width="14" height="14" rx="1"/><rect x="2.5" y="2.5" width="4" height="4" rx=".5"/><rect x="17.5" y="2.5" width="4" height="4" rx=".5"/><rect x="2.5" y="17.5" width="4" height="4" rx=".5"/><rect x="17.5" y="17.5" width="4" height="4" rx=".5"/>',
+  lasso: '<path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/><circle cx="5" cy="16" r="2"/>',
+  wand: '<path d="m21.6 2.4-1.2-1.2a1.2 1.2 0 0 0-1.7 0L1.2 18.7a1.2 1.2 0 0 0 0 1.7l1.2 1.2a1.2 1.2 0 0 0 1.7 0L21.6 4.1a1.2 1.2 0 0 0 0-1.7z"/><path d="m14 7 3 3M5 6v4M19 14v4M10 2v2M7 8H3M21 16h-4M11 3H9"/>',
+  stamp: '<path d="M5 22h14M19.3 14.3A2.5 2.5 0 0 0 17.5 14h-11A2.5 2.5 0 0 0 4 16.5V18h16v-1.5a2.5 2.5 0 0 0-.7-2.2z"/><path d="M14 14V9.5a3.5 3.5 0 1 0-4 0V14"/>',
+  bandage: '<rect x="2" y="7" width="20" height="10" rx="5" transform="rotate(-45 12 12)"/><path d="M10 10h.01M14 14h.01M10 14h.01M14 10h.01"/>',
+  drop: '<path d="M12 2.7S6 9.3 6 14a6 6 0 0 0 12 0c0-4.7-6-11.3-6-11.3z"/><path d="M12 18a4 4 0 0 1-4-4" opacity=".55"/>',
+  finger: '<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/><path d="M3 5c2-1 3 1 5 0" opacity=".6"/>',
+  mask: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="12" r="5" fill="currentColor" stroke="none" opacity=".55"/>',
+  fx: '<path d="M8 20c2 0 2.5-3 3-8s1-8 3.5-8M7 11h8"/><path d="m15 14 5 5M20 14l-5 5"/>',
+  ai: '<path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M5 16l.8 2.2L8 19l-2.2.8L5 22l-.8-2.2L2 19l2.2-.8zM19 14l.6 1.4L21 16l-1.4.6L19 18l-.6-1.4L17 16l1.4-.6z"/>',
+  scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+  person: '<circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  blur: '<circle cx="12" cy="12" r="9" opacity=".3"/><circle cx="12" cy="12" r="6" opacity=".6"/><circle cx="12" cy="12" r="3"/>',
+  grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
 };
 
 export function icon(name, size = 20) {

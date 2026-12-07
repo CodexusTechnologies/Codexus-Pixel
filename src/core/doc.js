@@ -1,23 +1,11 @@
-// Codexus Pixel document model: a stack of raster layers plus an optional selection.
+// Codexus Pixel document model: raster layers with optional masks, styles and live text.
+import { Selection } from './selection.js';
+
+import { makeCanvas, ctx2d, cloneCanvas } from './canvas.js';
+
+export { makeCanvas, ctx2d, cloneCanvas };
 
 let uid = 1;
-
-export function makeCanvas(w, h) {
-  const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(w));
-  c.height = Math.max(1, Math.round(h));
-  return c;
-}
-
-export function ctx2d(c) {
-  return c.getContext('2d', { willReadFrequently: true });
-}
-
-export function cloneCanvas(src) {
-  const c = makeCanvas(src.width, src.height);
-  ctx2d(c).drawImage(src, 0, 0);
-  return c;
-}
 
 export const BLEND_MODES = [
   ['source-over', 'Normal'],
@@ -38,6 +26,18 @@ export const BLEND_MODES = [
   ['luminosity', 'Luminosity'],
 ];
 
+export function defaultFx() {
+  return {
+    shadow: { on: false, color: '#000000', opacity: 55, blur: 18, x: 0, y: 10 },
+    stroke: { on: false, color: '#ffffff', size: 4 },
+    glow: { on: false, color: '#3fd0ff', opacity: 80, size: 24 },
+  };
+}
+
+export function hasFx(fx) {
+  return !!fx && (fx.shadow.on || fx.stroke.on || fx.glow.on);
+}
+
 export class Layer {
   constructor(w, h, name = 'Layer') {
     this.id = uid++;
@@ -47,6 +47,10 @@ export class Layer {
     this.visible = true;
     this.opacity = 1;
     this.blend = 'source-over';
+    this.mask = null; // canvas whose alpha reveals the layer
+    this.maskOn = true;
+    this.fx = defaultFx();
+    this.text = null; // live text settings, when this is a text layer
   }
 
   static fromCanvas(src, name) {
@@ -59,6 +63,138 @@ export class Layer {
     this.canvas = c;
     this.ctx = ctx2d(c);
   }
+
+  copyPropsFrom(o) {
+    this.visible = o.visible;
+    this.opacity = o.opacity;
+    this.blend = o.blend;
+    this.maskOn = o.maskOn;
+    this.fx = JSON.parse(JSON.stringify(o.fx));
+    this.text = o.text ? { ...o.text } : null;
+  }
+}
+
+// Text rendering shared by the text tool, history and project loading.
+export function textFont(t) {
+  return `${t.italic ? 'italic ' : ''}${t.weight} ${t.size}px ${t.font.includes(' ') || /^[A-Z]/.test(t.font) ? `"${t.font}"` : t.font}, system-ui, sans-serif`;
+}
+
+export function measureText(t) {
+  const c = makeCanvas(1, 1).getContext('2d');
+  c.font = textFont(t);
+  if ('letterSpacing' in c) c.letterSpacing = `${t.spacing || 0}px`;
+  const lines = String(t.value).split('\n');
+  const lh = t.size * (t.lineHeight || 1.2);
+  const w = Math.max(1, ...lines.map((l) => c.measureText(l || ' ').width));
+  const h = lh * lines.length;
+  let x = t.x;
+  if (t.align === 'center') x -= w / 2;
+  if (t.align === 'right') x -= w;
+  return { x, y: t.y, w, h, lines, lh };
+}
+
+export function renderText(layer) {
+  const t = layer.text;
+  const x = layer.ctx;
+  x.save();
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
+  x.font = textFont(t);
+  if ('letterSpacing' in x) x.letterSpacing = `${t.spacing || 0}px`;
+  x.textAlign = t.align;
+  x.textBaseline = 'top';
+  const m = measureText(t);
+  if (t.background) {
+    const pad = t.size * 0.3;
+    x.fillStyle = t.backgroundColor || '#000000';
+    if (x.roundRect) { x.beginPath(); x.roundRect(m.x - pad, m.y - pad * 0.6, m.w + pad * 2, m.h + pad * 1.2, pad * 0.6); x.fill(); } else x.fillRect(m.x - pad, m.y - pad * 0.6, m.w + pad * 2, m.h + pad * 1.2);
+  }
+  m.lines.forEach((line, i) => {
+    const y = t.y + i * m.lh;
+    if (t.outline) {
+      x.lineJoin = 'round';
+      x.lineWidth = t.outlineWidth * 2;
+      x.strokeStyle = t.outlineColor;
+      x.strokeText(line, t.x, y);
+    }
+    x.fillStyle = t.color;
+    x.fillText(line, t.x, y);
+  });
+  x.restore();
+}
+
+// Draws one layer, with its mask and styles, into a reusable scratch canvas when needed.
+const scratch = { a: null, b: null };
+function scratchCanvas(key, w, h) {
+  let c = scratch[key];
+  if (!c || c.width !== w || c.height !== h) { c = makeCanvas(w, h); scratch[key] = c; }
+  const x = ctx2d(c);
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.globalAlpha = 1;
+  x.globalCompositeOperation = 'source-over';
+  x.shadowColor = 'transparent';
+  x.clearRect(0, 0, w, h);
+  return c;
+}
+
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+// Shadows are cast from a copy drawn far off canvas, so only the shadow lands on the layer.
+const OFF = 100000;
+
+export function layerSource(layer, pixels) {
+  const fxOn = hasFx(layer.fx);
+  const maskOn = layer.mask && layer.maskOn;
+  if (!fxOn && !maskOn) return pixels;
+  const w = pixels.width; const h = pixels.height;
+  let content = pixels;
+  if (maskOn) {
+    content = scratchCanvas('a', w, h);
+    const x = ctx2d(content);
+    x.drawImage(pixels, 0, 0);
+    x.globalCompositeOperation = 'destination-in';
+    x.drawImage(layer.mask, 0, 0);
+  }
+  if (!fxOn) return content;
+  const out = scratchCanvas('b', w, h);
+  const o = ctx2d(out);
+  const { shadow, stroke, glow } = layer.fx;
+  if (glow.on) {
+    o.save();
+    o.shadowColor = hexA(glow.color, glow.opacity / 100);
+    o.shadowBlur = glow.size;
+    o.shadowOffsetX = OFF;
+    for (let i = 0; i < 2; i++) o.drawImage(content, -OFF, 0);
+    o.restore();
+  }
+  if (shadow.on) {
+    o.save();
+    o.shadowColor = hexA(shadow.color, shadow.opacity / 100);
+    o.shadowBlur = shadow.blur;
+    o.shadowOffsetX = shadow.x + OFF;
+    o.shadowOffsetY = shadow.y;
+    o.drawImage(content, -OFF, 0);
+    o.restore();
+  }
+  if (stroke.on && stroke.size > 0) {
+    const sil = makeCanvas(w, h);
+    const sx = ctx2d(sil);
+    const r = stroke.size;
+    const steps = Math.max(12, Math.min(48, Math.round(r * 4)));
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      sx.drawImage(content, Math.cos(a) * r, Math.sin(a) * r);
+    }
+    sx.globalCompositeOperation = 'source-in';
+    sx.fillStyle = stroke.color;
+    sx.fillRect(0, 0, w, h);
+    o.drawImage(sil, 0, 0);
+  }
+  o.drawImage(content, 0, 0);
+  return out;
 }
 
 export class Doc {
@@ -100,9 +236,8 @@ export class Doc {
   duplicateLayer() {
     const s = this.layer;
     const l = Layer.fromCanvas(s.canvas, `${s.name} copy`);
-    l.opacity = s.opacity;
-    l.blend = s.blend;
-    l.visible = s.visible;
+    l.copyPropsFrom(s);
+    if (s.mask) l.mask = cloneCanvas(s.mask);
     this.layers.splice(this.active + 1, 0, l);
     this.active += 1;
     return l;
@@ -116,16 +251,29 @@ export class Doc {
     return true;
   }
 
+  // Bakes mask and styles into the pixels and turns text into pixels.
+  rasterize(l = this.layer) {
+    const src = layerSource(l, l.canvas);
+    if (src !== l.canvas) {
+      const c = cloneCanvas(src);
+      l.replaceCanvas(c);
+    }
+    l.mask = null;
+    l.fx = defaultFx();
+    l.text = null;
+  }
+
   mergeDown() {
     if (this.active === 0) return false;
     const top = this.layer;
     const below = this.layers[this.active - 1];
+    this.rasterize(below);
     if (top.visible) {
       const x = below.ctx;
       x.save();
       x.globalAlpha = top.opacity;
       x.globalCompositeOperation = top.blend;
-      x.drawImage(top.canvas, 0, 0);
+      x.drawImage(layerSource(top, top.canvas), 0, 0);
       x.restore();
     }
     this.layers.splice(this.active, 1);
@@ -145,9 +293,11 @@ export class Doc {
     x.clearRect(0, 0, c.width, c.height);
     this.layers.forEach((l, i) => {
       if (!l.visible) return;
+      const pixels = override && override.index === i && override.canvas ? override.canvas : l.canvas;
+      const src = layerSource(override && override.index === i && override.mask ? { ...l, mask: override.mask, maskOn: true, fx: l.fx } : l, pixels);
       x.globalAlpha = l.opacity;
       x.globalCompositeOperation = l.blend;
-      x.drawImage(override && override.index === i ? override.canvas : l.canvas, 0, 0);
+      x.drawImage(src, 0, 0);
     });
     x.restore();
     return c;
@@ -159,9 +309,13 @@ export class Doc {
     this.active = 0;
   }
 
-  // Replace every layer canvas through fn(oldCanvas) => newCanvas, then adopt new size.
+  // Replace every layer canvas (and mask) through fn(oldCanvas) => newCanvas, then adopt new size.
   transformAll(fn, w, h) {
-    this.layers.forEach((l) => l.replaceCanvas(fn(l.canvas)));
+    this.layers.forEach((l) => {
+      l.replaceCanvas(fn(l.canvas));
+      if (l.mask) l.mask = fn(l.mask);
+      if (l.text) l.text = null;
+    });
     this.width = Math.round(w);
     this.height = Math.round(h);
     this.selection = null;
@@ -179,7 +333,12 @@ export class Doc {
   region() {
     const s = this.selection;
     if (!s) return { x: 0, y: 0, w: this.width, h: this.height };
-    return s;
+    return s.bounds;
+  }
+
+  selectRect(r) {
+    const c = this.clampRect(r);
+    this.selection = c ? Selection.fromRect(this.width, this.height, c) : null;
   }
 
   clampRect(r) {

@@ -61,6 +61,14 @@ export async function readProject(file) {
     layer.visible = l.visible !== false;
     layer.opacity = l.opacity ?? 1;
     layer.blend = l.blend || 'source-over';
+    if (l.fx) layer.fx = { ...layer.fx, ...l.fx };
+    if (l.text) layer.text = l.text;
+    if (l.mask) {
+      const mimg = await loadImage(l.mask);
+      layer.mask = makeCanvas(json.width, json.height);
+      ctx2d(layer.mask).drawImage(mimg, 0, 0);
+      layer.maskOn = l.maskOn !== false;
+    }
     doc.layers.push(layer);
   }
   doc.active = Math.min(json.active || 0, doc.layers.length - 1);
@@ -70,12 +78,22 @@ export async function readProject(file) {
 export function projectBlob(doc) {
   const json = {
     app: 'Codexus Pixel',
-    format: 1,
+    format: 2,
     name: doc.name,
     width: doc.width,
     height: doc.height,
     active: doc.active,
-    layers: doc.layers.map((l) => ({ name: l.name, visible: l.visible, opacity: l.opacity, blend: l.blend, data: l.canvas.toDataURL('image/png') })),
+    layers: doc.layers.map((l) => ({
+      name: l.name,
+      visible: l.visible,
+      opacity: l.opacity,
+      blend: l.blend,
+      fx: l.fx,
+      text: l.text,
+      maskOn: l.maskOn,
+      mask: l.mask ? l.mask.toDataURL('image/png') : null,
+      data: l.canvas.toDataURL('image/png'),
+    })),
   };
   return new Blob([JSON.stringify(json)], { type: 'application/json' });
 }

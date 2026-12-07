@@ -212,7 +212,132 @@ export const ADJUSTMENTS = [
       }
     },
   },
+  {
+    id: 'photo-filter',
+    name: 'Photo Filter',
+    params: [
+      { id: 'color', label: 'Filter color', type: 'color', value: '#ec8a00' },
+      { id: 'density', label: 'Density', min: 0, max: 100, value: 30, unit: '%' },
+      { id: 'preserve', label: 'Preserve luminosity', type: 'check', value: 1 },
+    ],
+    apply(img, p) {
+      const d = img.data;
+      const n = parseInt(p.color.slice(1), 16);
+      const fr = (n >> 16) & 255; const fg = (n >> 8) & 255; const fb = n & 255;
+      const k = p.density / 100;
+      for (let i = 0; i < d.length; i += 4) {
+        const L0 = luma(d[i], d[i + 1], d[i + 2]);
+        let r = d[i] * (1 - k) + ((d[i] * fr) / 255) * k * 1.6;
+        let g = d[i + 1] * (1 - k) + ((d[i + 1] * fg) / 255) * k * 1.6;
+        let b = d[i + 2] * (1 - k) + ((d[i + 2] * fb) / 255) * k * 1.6;
+        if (p.preserve) {
+          const L1 = luma(r, g, b) || 1;
+          const f = L0 / L1;
+          r *= f; g *= f; b *= f;
+        }
+        d[i] = r; d[i + 1] = g; d[i + 2] = b;
+      }
+    },
+  },
+  {
+    id: 'gradient-map',
+    name: 'Gradient Map',
+    params: [
+      { id: 'dark', label: 'Shadows color', type: 'color', value: '#1b1464' },
+      { id: 'light', label: 'Highlights color', type: 'color', value: '#ffcf70' },
+      { id: 'mix', label: 'Strength', min: 0, max: 100, value: 100, unit: '%' },
+    ],
+    apply(img, p) {
+      const d = img.data;
+      const a = parseInt(p.dark.slice(1), 16); const b = parseInt(p.light.slice(1), 16);
+      const A = [(a >> 16) & 255, (a >> 8) & 255, a & 255];
+      const B = [(b >> 16) & 255, (b >> 8) & 255, b & 255];
+      const k = p.mix / 100;
+      for (let i = 0; i < d.length; i += 4) {
+        const t = luma(d[i], d[i + 1], d[i + 2]) / 255;
+        for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * (1 - k) + (A[c] + (B[c] - A[c]) * t) * k;
+      }
+    },
+  },
+  {
+    id: 'bw-mixer',
+    name: 'Black and White Mixer',
+    params: [
+      { id: 'red', label: 'Reds', min: -100, max: 200, value: 40 },
+      { id: 'green', label: 'Greens', min: -100, max: 200, value: 40 },
+      { id: 'blue', label: 'Blues', min: -100, max: 200, value: 20 },
+      { id: 'tint', label: 'Tint', type: 'color', value: '#ffffff' },
+    ],
+    apply(img, p) {
+      const d = img.data;
+      const sum = (p.red + p.green + p.blue) / 100 || 1;
+      const wr = p.red / 100 / sum; const wg = p.green / 100 / sum; const wb = p.blue / 100 / sum;
+      const n = parseInt(p.tint.slice(1), 16);
+      const tr = ((n >> 16) & 255) / 255; const tg = ((n >> 8) & 255) / 255; const tb = (n & 255) / 255;
+      for (let i = 0; i < d.length; i += 4) {
+        const v = d[i] * wr + d[i + 1] * wg + d[i + 2] * wb;
+        d[i] = v * tr; d[i + 1] = v * tg; d[i + 2] = v * tb;
+      }
+    },
+  },
+  {
+    id: 'dehaze',
+    name: 'Dehaze',
+    params: [{ id: 'amount', label: 'Amount', min: -100, max: 100, value: 40 }],
+    apply(img, p) {
+      // Estimates the haze from the darkest channel and removes it, then restores contrast.
+      const d = img.data;
+      let airSum = 0; let n = 0;
+      for (let i = 0; i < d.length; i += 64) { airSum += Math.max(d[i], d[i + 1], d[i + 2]); n++; }
+      const air = Math.max(160, airSum / Math.max(1, n));
+      const k = p.amount / 100;
+      for (let i = 0; i < d.length; i += 4) {
+        const dark = Math.min(d[i], d[i + 1], d[i + 2]) / air;
+        const t = Math.max(0.25, 1 - 0.85 * dark * Math.max(0, k));
+        for (let c = 0; c < 3; c++) {
+          let v = k >= 0 ? (d[i + c] - air) / t + air : d[i + c] + (air - d[i + c]) * -k * 0.5;
+          v = (v - 128) * (1 + Math.max(0, k) * 0.15) + 128;
+          d[i + c] = v;
+        }
+      }
+    },
+  },
 ];
+
+// Curves: points are [[x, y], ...] in 0 to 255. Returns a smooth lookup table.
+export function curveLut(points) {
+  const pts = [...points].sort((a, b) => a[0] - b[0]);
+  const n = pts.length;
+  const xs = pts.map((p) => p[0]); const ys = pts.map((p) => p[1]);
+  const m = new Array(n).fill(0);
+  const dx = []; const dy = []; const sl = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = xs[i + 1] - xs[i] || 1; dy[i] = ys[i + 1] - ys[i]; sl[i] = dy[i] / dx[i]; }
+  m[0] = sl[0] || 0; m[n - 1] = sl[n - 2] || 0;
+  for (let i = 1; i < n - 1; i++) m[i] = sl[i - 1] * sl[i] <= 0 ? 0 : (sl[i - 1] + sl[i]) / 2;
+  const t = new Uint8ClampedArray(256);
+  for (let v = 0; v < 256; v++) {
+    if (v <= xs[0]) { t[v] = ys[0]; continue; }
+    if (v >= xs[n - 1]) { t[v] = ys[n - 1]; continue; }
+    let i = 0;
+    while (v > xs[i + 1]) i++;
+    const h = dx[i]; const u = (v - xs[i]) / h;
+    const h00 = 2 * u ** 3 - 3 * u ** 2 + 1; const h10 = u ** 3 - 2 * u ** 2 + u;
+    const h01 = -2 * u ** 3 + 3 * u ** 2; const h11 = u ** 3 - u ** 2;
+    t[v] = Math.round(h00 * ys[i] + h10 * h * m[i] + h01 * ys[i + 1] + h11 * h * m[i + 1]);
+  }
+  return t;
+}
+
+export function applyCurves(img, curves) {
+  const id = (v) => v;
+  const all = curveLut(curves.rgb);
+  const r = curveLut(curves.r); const g = curveLut(curves.g); const b = curveLut(curves.b);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = all[r[d[i]]]; d[i + 1] = all[g[d[i + 1]]]; d[i + 2] = all[b[d[i + 2]]];
+  }
+  return id;
+}
 
 // One click adjustments with no dialog.
 export const QUICK = {
@@ -264,4 +389,11 @@ export function defaults(def) {
   const o = {};
   def.params.forEach((p) => { o[p.id] = p.value; });
   return o;
+}
+
+export function histogram(img) {
+  const h = new Uint32Array(256);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3]) h[Math.round(luma(d[i], d[i + 1], d[i + 2]))]++;
+  return h;
 }

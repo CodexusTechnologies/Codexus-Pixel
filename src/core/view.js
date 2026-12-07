@@ -20,7 +20,7 @@ export class View {
     this.checker = this.makeChecker();
     new ResizeObserver(() => this.resize()).observe(host);
     setInterval(() => {
-      if (this.app.doc && (this.app.doc.selection || this.app.cropRect)) {
+      if (this.app.doc && (this.app.doc.selection || this.app.cropRect || (this.app.tool && this.app.tool.animated))) {
         this.antsOffset = (this.antsOffset + 1) % 16;
         this.request();
       }
@@ -157,8 +157,10 @@ export class View {
       ctx.restore();
     }
 
-    if (d.selection) this.drawAnts(d.selection);
+    if (this.app.showGrid) this.drawGrid(d);
+    if (d.selection) this.drawSelection(d.selection);
 
+    if (this.app.onRender) this.app.onRender();
     const tool = this.app.tool;
     if (tool && tool.overlay) {
       ctx.save();
@@ -174,6 +176,48 @@ export class View {
       w: r.w * this.zoom,
       h: r.h * this.zoom,
     };
+  }
+
+  drawGrid(d) {
+    const { ctx } = this;
+    const step = this.app.gridSize || 50;
+    if (step * this.zoom < 6) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(63,208,255,0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = step; x < d.width; x += step) { const sx = Math.round(this.panX + x * this.zoom) + 0.5; ctx.moveTo(sx, this.panY); ctx.lineTo(sx, this.panY + d.height * this.zoom); }
+    for (let y = step; y < d.height; y += step) { const sy = Math.round(this.panY + y * this.zoom) + 0.5; ctx.moveTo(this.panX, sy); ctx.lineTo(this.panX + d.width * this.zoom, sy); }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawSelection(sel) {
+    const { ctx } = this;
+    if (sel.path) {
+      ctx.save();
+      ctx.translate(this.panX, this.panY);
+      ctx.scale(this.zoom, this.zoom);
+      ctx.lineWidth = 1 / this.zoom;
+      ctx.strokeStyle = '#000';
+      ctx.stroke(sel.path);
+      ctx.strokeStyle = '#fff';
+      ctx.setLineDash([5 / this.zoom, 5 / this.zoom]);
+      ctx.lineDashOffset = -this.antsOffset / this.zoom;
+      ctx.stroke(sel.path);
+      ctx.restore();
+      return;
+    }
+    const b = sel.bounds;
+    const o = sel.outline();
+    const s = this.rectToScreen(b);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    // Inverting the pixels under the edge keeps it visible on any image; it pulses gently.
+    ctx.globalCompositeOperation = 'difference';
+    ctx.globalAlpha = (this.antsOffset % 8) < 4 ? 1 : 0.6;
+    ctx.drawImage(o, s.x, s.y, s.w, s.h);
+    ctx.restore();
   }
 
   drawAnts(r) {

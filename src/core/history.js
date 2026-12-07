@@ -15,13 +15,17 @@ export class History {
       width: doc.width,
       height: doc.height,
       active: doc.active,
-      selection: doc.selection ? { ...doc.selection } : null,
+      selection: doc.selection ? doc.selection.clone() : null,
       layers: doc.layers.map((l) => ({
         id: l.id,
         name: l.name,
         visible: l.visible,
         opacity: l.opacity,
         blend: l.blend,
+        maskOn: l.maskOn,
+        fx: JSON.parse(JSON.stringify(l.fx)),
+        text: l.text ? { ...l.text } : null,
+        mask: l.mask ? cloneCanvas(l.mask) : null,
         canvas: cloneCanvas(l.canvas),
       })),
     };
@@ -51,13 +55,12 @@ export class History {
     const doc = this.app.doc;
     doc.width = s.width;
     doc.height = s.height;
-    doc.selection = s.selection ? { ...s.selection } : null;
+    doc.selection = s.selection ? s.selection.clone() : null;
     doc.layers = s.layers.map((ls) => {
       const l = Layer.fromCanvas(ls.canvas, ls.name);
       l.id = ls.id;
-      l.visible = ls.visible;
-      l.opacity = ls.opacity;
-      l.blend = ls.blend;
+      l.copyPropsFrom(ls);
+      l.mask = ls.mask ? cloneCanvas(ls.mask) : null;
       return l;
     });
     doc.active = Math.min(s.active, doc.layers.length - 1);

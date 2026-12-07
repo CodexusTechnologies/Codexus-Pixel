@@ -1,7 +1,7 @@
 {
   "name": "codexus-pixel",
   "productName": "Codexus Pixel",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Codexus Pixel: professional photo editing and design by Codexus Technologies.",
   "author": {
     "name": "Codexus Technologies",
@@ -24,12 +24,14 @@
     "android": "vite build && cap sync android && cap open android",
     "ios": "vite build && cap sync ios && cap open ios",
     "harmony:sync": "vite build && node scripts/sync-harmony.mjs",
-    "screenshots": "vite build && python3 scripts/screenshots.py"
+    "screenshots": "vite build && python3 scripts/screenshots.py",
+    "test": "python3 tests/smoke_test.py && python3 tests/features_test.py"
   },
   "dependencies": {
     "@capacitor/core": "8.3.8",
     "@capacitor/filesystem": "8.1.6",
-    "@capacitor/share": "8.0.3"
+    "@capacitor/share": "8.0.3",
+    "onnxruntime-web": "1.31.1"
   },
   "devDependencies": {
     "@capacitor/android": "8.3.8",
@@ -43,7 +45,7 @@
   "build": {
     "appId": "com.codexus.pixel",
     "productName": "Codexus Pixel",
-    "copyright": "Copyright © 2026 Codexus Technologies",
+    "copyright": "Copyright \u00a9 2026 Codexus Technologies",
     "directories": {
       "output": "release",
       "buildResources": "assets"
@@ -57,15 +59,24 @@
       {
         "ext": "cxp",
         "name": "Codexus Pixel Project",
-        "role": "Editor",
-        "icon": "assets/icon"
+        "role": "Editor"
       }
     ],
     "win": {
       "icon": "assets/icon.ico",
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
     },
     "nsis": {
@@ -81,10 +92,15 @@
       "artifactName": "CodexusPixel_Portable_${version}_Windows.${ext}"
     },
     "mac": {
-      "icon": "assets/icon.png",
+      "icon": "assets/icon.icns",
       "category": "public.app-category.photography",
       "target": [
-        { "target": "dmg", "arch": ["universal"] }
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
       ],
       "artifactName": "CodexusPixel_${version}_macOS_Universal.${ext}"
     },
@@ -94,7 +110,10 @@
     "linux": {
       "icon": "assets/icon.png",
       "category": "Graphics",
-      "target": ["AppImage", "deb"],
+      "target": [
+        "AppImage",
+        "deb"
+      ],
       "artifactName": "CodexusPixel_${version}_Linux_${arch}.${ext}"
     }
   }
