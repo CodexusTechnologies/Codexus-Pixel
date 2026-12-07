@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "Codexus Pixel entry module",
+  "main": "",
+  "author": "Codexus Technologies",
+  "license": "MIT",
+  "dependencies": {}
+}

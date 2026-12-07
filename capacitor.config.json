@@ -1,0 +1,8 @@
+{
+  "appId": "com.codexus.pixel",
+  "appName": "Codexus Pixel",
+  "webDir": "dist",
+  "backgroundColor": "#0f1424",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never", "backgroundColor": "#0f1424" }
+}

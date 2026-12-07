@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#121829" />
+    <meta name="description" content="Codexus Pixel by Codexus Technologies. Professional photo editing and design on every device." />
+    <link rel="icon" type="image/png" href="./icons/icon-256.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-512.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Codexus Pixel</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <img src="./icons/icon-256.png" alt="" width="28" height="28" />
+          <span>Codexus <b>Pixel</b></span>
+        </div>
+        <nav class="menubar" id="menubar" aria-label="Main menu"></nav>
+        <div class="top-actions">
+          <button class="icon-btn" id="btn-undo" title="Undo (Ctrl+Z)"></button>
+          <button class="icon-btn" id="btn-redo" title="Redo (Ctrl+Shift+Z)"></button>
+          <button class="btn primary sm" id="btn-export"></button>
+          <button class="icon-btn mobile-only" id="btn-panels" title="Panels"></button>
+        </div>
+      </header>
+      <div class="optionsbar" id="optionsbar"></div>
+      <main class="workspace">
+        <aside class="toolbar" id="toolbar" aria-label="Tools"></aside>
+        <section class="stage" id="stage">
+          <div class="drop-hint" id="drop-hint">Drop your image to open it</div>
+        </section>
+        <aside class="sidebar" id="sidebar" aria-label="Panels"></aside>
+      </main>
+      <footer class="statusbar" id="statusbar"></footer>
+    </div>
+    <div id="welcome" class="welcome"></div>
+    <div id="modal-root"></div>
+    <div id="toast" class="toast" role="status"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

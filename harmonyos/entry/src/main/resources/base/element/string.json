@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "app_name", "value": "Codexus Pixel" },
+    { "name": "module_desc", "value": "Codexus Pixel photo editor" },
+    { "name": "ability_desc", "value": "Edit photos and create designs" }
+  ]
+}

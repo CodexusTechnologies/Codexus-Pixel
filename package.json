@@ -1,0 +1,101 @@
+{
+  "name": "codexus-pixel",
+  "productName": "Codexus Pixel",
+  "version": "1.0.0",
+  "description": "Codexus Pixel: professional photo editing and design by Codexus Technologies.",
+  "author": {
+    "name": "Codexus Technologies",
+    "email": "hello@codexus.tech"
+  },
+  "homepage": "https://github.com/CodexusTechnologies/Codexus-Pixel",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "desktop": "vite build && electron .",
+    "dist:win": "vite build && electron-builder --win --publish never",
+    "dist:mac": "vite build && electron-builder --mac --publish never",
+    "dist:linux": "vite build && electron-builder --linux --publish never",
+    "mobile:sync": "vite build && cap sync",
+    "android": "vite build && cap sync android && cap open android",
+    "ios": "vite build && cap sync ios && cap open ios",
+    "harmony:sync": "vite build && node scripts/sync-harmony.mjs",
+    "screenshots": "vite build && python3 scripts/screenshots.py"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.3.8",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/share": "8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/android": "8.3.8",
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "8.3.8",
+    "@capacitor/ios": "8.3.8",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "vite": "8.4.1"
+  },
+  "build": {
+    "appId": "com.codexus.pixel",
+    "productName": "Codexus Pixel",
+    "copyright": "Copyright © 2026 Codexus Technologies",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "cxp",
+        "name": "Codexus Pixel Project",
+        "role": "Editor",
+        "icon": "assets/icon"
+      }
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Codexus Pixel",
+      "artifactName": "CodexusPixel_Setup_${version}_Windows_${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "CodexusPixel_Portable_${version}_Windows.${ext}"
+    },
+    "mac": {
+      "icon": "assets/icon.png",
+      "category": "public.app-category.photography",
+      "target": [
+        { "target": "dmg", "arch": ["universal"] }
+      ],
+      "artifactName": "CodexusPixel_${version}_macOS_Universal.${ext}"
+    },
+    "dmg": {
+      "title": "Codexus Pixel ${version}"
+    },
+    "linux": {
+      "icon": "assets/icon.png",
+      "category": "Graphics",
+      "target": ["AppImage", "deb"],
+      "artifactName": "CodexusPixel_${version}_Linux_${arch}.${ext}"
+    }
+  }
+}

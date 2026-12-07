@@ -1,0 +1,12 @@
+node_modules/
+dist/
+release/
+android/
+ios/
+*.log
+.DS_Store
+.vite/
+harmonyos/entry/src/main/resources/rawfile/web/
+harmonyos/**/build/
+harmonyos/oh_modules/
+harmonyos/.hvigor/
