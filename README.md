@@ -28,7 +28,7 @@
 
 ## What is Codexus Pixel?
 
-Codexus Pixel is a complete creative studio for photos and graphics. It brings AI background removal, layers with masks and styles, precision selection and retouching tools, studio grade adjustments, creative filters and one click looks into a single, beautifully simple workspace that feels at home on a desktop computer, a tablet or a phone.
+Codexus Pixel is a complete creative studio for photos and graphics. It brings AI background removal, non destructive adjustment layers, layer masks, clipping masks and styles, Photoshop PSD support, precision selection, pen paths, Liquify and retouching tools, studio grade adjustments, creative filters and one click looks into a single, beautifully simple workspace that feels at home on a desktop computer, a tablet or a phone.
 
 Open a photo, remove its background with one click, retouch blemishes, add live editable text, apply a signature look and export a perfect file in seconds. Everything, including the AI, runs right on your device, so your images stay private and the editor keeps working without an internet connection.
 
@@ -46,7 +46,7 @@ Open a photo, remove its background with one click, retouch blemishes, add live 
     </td>
     <td width="33%" valign="top">
       <h3>🎨 Pro tools, zero clutter</h3>
-      Nineteen tools, fifteen adjustments, seventeen filters and twelve creative looks, organized so that every feature is one or two clicks away.
+      Twenty one tools, fifteen adjustments, seventeen filters and twelve creative looks, organized so that every feature is one or two clicks away.
     </td>
     <td width="33%" valign="top">
       <h3>📱 Every device, one experience</h3>
@@ -56,15 +56,15 @@ Open a photo, remove its background with one click, retouch blemishes, add live 
   <tr>
     <td width="33%" valign="top">
       <h3>🧱 Real layers</h3>
-      Unlimited layers with layer masks, drop shadow, stroke and glow styles, sixteen blend modes and live text that stays editable.
+      Unlimited layers with non destructive adjustment layers, layer masks, clipping masks, locks, styles, sixteen blend modes and live text.
     </td>
     <td width="33%" valign="top">
       <h3>🩹 Flawless retouching</h3>
       Spot Healing, Content Aware Fill, Clone Stamp, Dodge, Burn, Sponge, Smudge and brush based blur and sharpen.
     </td>
     <td width="33%" valign="top">
-      <h3>🔒 Private by design</h3>
-      No account, no uploads, no tracking. Your work is protected by automatic session recovery and belongs only to you.
+      <h3>📂 Opens your PSD files</h3>
+      Open and save Photoshop PSD files with layers, masks, opacity, blend modes and clipping. Work on several images at once in tabs.
     </td>
   </tr>
 </table>
@@ -83,12 +83,12 @@ Choose your device below. Every file is published on the <a href="https://github
   </tr>
   <tr>
     <td>🪟 <b>Windows 10 and 11</b></td>
-    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_Setup_1.1.0_Windows_x64.exe"><b>Installer (.exe)</b></a><br><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_Portable_1.1.0_Windows.exe">Portable version (.exe)</a></td>
+    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_Setup_1.2.0_Windows_x64.exe"><b>Installer (.exe)</b></a><br><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_Portable_1.2.0_Windows.exe">Portable version (.exe)</a></td>
     <td>Guided setup with desktop and Start menu shortcuts. The portable version runs without installing.</td>
   </tr>
   <tr>
     <td>🍎 <b>macOS 12 and newer</b></td>
-    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.1.0_macOS_Universal.dmg"><b>Disk image (.dmg)</b></a></td>
+    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.2.0_macOS_Universal.dmg"><b>Disk image (.dmg)</b></a></td>
     <td>Universal app for Apple silicon and Intel Macs.</td>
   </tr>
   <tr>
@@ -98,17 +98,17 @@ Choose your device below. Every file is published on the <a href="https://github
   </tr>
   <tr>
     <td>🤖 <b>Android 7 and newer</b></td>
-    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.1.0_Android.apk"><b>App (.apk)</b></a></td>
+    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.2.0_Android.apk"><b>App (.apk)</b></a></td>
     <td>Phones and tablets. Also runs on HarmonyOS 2, 3 and 4 devices that support Android apps.</td>
   </tr>
   <tr>
     <td>📱 <b>iPhone and iPad (iOS 15 and newer)</b></td>
-    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.1.0_iOS.ipa"><b>App (.ipa)</b></a></td>
+    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.2.0_iOS.ipa"><b>App (.ipa)</b></a></td>
     <td>Install with a sideloading tool today, or use the web app from the home screen. App Store and TestFlight distribution are prepared in the build pipeline.</td>
   </tr>
   <tr>
     <td>🔷 <b>HarmonyOS NEXT (5 and newer)</b></td>
-    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.1.0_HarmonyOS_Project.zip"><b>App project (.zip)</b></a></td>
+    <td><a href="https://github.com/CodexusTechnologies/Codexus-Pixel/releases/latest/download/CodexusPixel_1.2.0_HarmonyOS_Project.zip"><b>App project (.zip)</b></a></td>
     <td>Ready to open in DevEco Studio and sign as a HAP for AppGallery.</td>
   </tr>
   <tr>
@@ -151,6 +151,17 @@ Step by step instructions for every platform are in the <a href="docs/INSTALLATI
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/16-adjustment-layers.png" alt="Adjustment layers"><br><b>Adjustment layers.</b> Curves, Hue and Saturation and every other adjustment as editable layers with masks, plus rulers, guides and a live histogram.</td>
+    <td width="50%"><img src="docs/screenshots/17-pen-rulers-guides.png" alt="Pen tool"><br><b>Pen tool.</b> Draw precise curves, then turn the path into a selection, a fill or a stroke. Guides snap everything into place.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/18-liquify.png" alt="Liquify"><br><b>Liquify.</b> Push, bloat, pinch, twirl and restore pixels with a brush.</td>
+    <td width="50%"><img src="docs/screenshots/19-tabs-mockup.png" alt="Tabs"><br><b>Several documents in tabs.</b> Keep photos, mockups and PSD files open side by side.</td>
+  </tr>
+</table>
+
 <p align="center">
   <img src="docs/screenshots/14-mobile-editor.png" alt="Codexus Pixel on a phone" width="260">
   &nbsp;&nbsp;&nbsp;
@@ -178,20 +189,22 @@ Step by step instructions for every platform are in the <a href="docs/INSTALLATI
 <table>
   <tr><th align="left">Tool</th><th align="left">Shortcut</th><th align="left">What it does</th></tr>
   <tr><td>Move</td><td><kbd>V</kbd></td><td>Moves a layer, a mask or only the selected pixels. Arrow keys nudge by one pixel, Shift by ten.</td></tr>
-  <tr><td>Free Transform</td><td><kbd>Q</kbd> or <kbd>Ctrl</kbd>+<kbd>T</kbd></td><td>Scale, stretch, rotate and flip a layer or selection with handles.</td></tr>
+  <tr><td>Free Transform</td><td><kbd>Q</kbd> or <kbd>Ctrl</kbd>+<kbd>T</kbd></td><td>Scale, stretch, rotate and flip a layer or selection with handles. Distort mode moves each corner freely for perspective and mockups.</td></tr>
   <tr><td>Marquee Select</td><td><kbd>M</kbd></td><td>Rectangle and ellipse selections with add, subtract, intersect and feather.</td></tr>
   <tr><td>Lasso</td><td><kbd>L</kbd></td><td>Freehand and polygon selections.</td></tr>
   <tr><td>Magic Wand</td><td><kbd>W</kbd></td><td>Selects similar colors with tolerance, contiguous and all layers options, plus one click Select Subject.</td></tr>
   <tr><td>Crop</td><td><kbd>C</kbd></td><td>Crops with guides and ratio presets: Free, Square, Portrait, Wide, 4:3 and Story.</td></tr>
-  <tr><td>Brush</td><td><kbd>B</kbd></td><td>Smooth painting with size, hardness, opacity and pen pressure. On a layer mask it reveals pixels.</td></tr>
+  <tr><td>Brush</td><td><kbd>B</kbd></td><td>Smooth painting with size, hardness, opacity, smoothing and pen pressure. On a layer mask it reveals pixels.</td></tr>
   <tr><td>Eraser</td><td><kbd>E</kbd></td><td>Soft or hard erasing. On a layer mask it hides pixels without deleting them.</td></tr>
   <tr><td>Clone Stamp</td><td><kbd>S</kbd></td><td>Copies one area of the image onto another, with an aligned source.</td></tr>
   <tr><td>Spot Healing</td><td><kbd>J</kbd></td><td>Paint over blemishes, dust or small objects and they disappear into matching texture.</td></tr>
   <tr><td>Retouch Brush</td><td><kbd>O</kbd></td><td>Dodge, Burn, Sponge, Desaturate, Blur and Sharpen with a brush.</td></tr>
   <tr><td>Smudge</td><td><kbd>R</kbd></td><td>Pushes and blends paint like a finger on wet paint.</td></tr>
+  <tr><td>Liquify</td><td><kbd>Y</kbd></td><td>Push, Bloat, Pinch, Twirl and Restore with a brush.</td></tr>
   <tr><td>Paint Bucket</td><td><kbd>G</kbd></td><td>Fills similar colors with tolerance, opacity and contiguous mode.</td></tr>
   <tr><td>Gradient</td><td><kbd>K</kbd></td><td>Linear, radial and angle gradients, including fade to transparent.</td></tr>
   <tr><td>Shapes</td><td><kbd>U</kbd></td><td>Rounded rectangles, ellipses, polygons, stars, hearts, lines and arrows, each on its own layer.</td></tr>
+  <tr><td>Pen</td><td><kbd>P</kbd></td><td>Bezier paths with corner and smooth points, turned into selections, fills or strokes.</td></tr>
   <tr><td>Text</td><td><kbd>T</kbd></td><td>Live text typed directly on the image with font, size, weight, italic, alignment, spacing, outline and label background.</td></tr>
   <tr><td>Eyedropper</td><td><kbd>I</kbd></td><td>Picks any color from the image. Alt click picks the secondary color.</td></tr>
   <tr><td>Hand</td><td><kbd>H</kbd></td><td>Pans around the canvas. Hold Space with any tool for quick panning.</td></tr>
@@ -200,7 +213,9 @@ Step by step instructions for every platform are in the <a href="docs/INSTALLATI
 
 ### 🧱 Layers
 
-* Unlimited layers with visibility, opacity, names and sixteen blend modes
+* Unlimited layers with visibility, opacity, names, locks and sixteen blend modes
+* **Adjustment layers**: Curves and every adjustment as a non destructive layer you can edit, mask or hide at any time
+* **Clipping masks** to clip a layer to the shape of the layer below
 * **Layer masks**: add from a selection, paint to refine, invert, turn off, apply or delete
 * **Layer styles**: drop shadow, stroke and outer glow that stay editable
 * **Live text layers** that can be edited again at any time
@@ -235,6 +250,8 @@ Image size with high quality resampling, canvas size with nine anchor positions,
 
 ### 💾 Files and formats
 
+* **Photoshop PSD**: open and save with layers, masks, opacity, blend modes, visibility and clipping
+* **Tabs**: work on several images at the same time
 * **Opens** JPEG, PNG, WebP, GIF, BMP, AVIF and HEIC where the device supports it, with automatic orientation from camera data
 * **Exports** PNG with transparency, JPEG, WebP and PDF with quality and scale from 10% to 400%
 * **Project files (.cxp)** keep every layer, mask, style and live text so you can continue later on any device
@@ -248,7 +265,11 @@ Full HD, Ultra HD, social post, social portrait, story and reel, video thumbnail
 
 ### ⌨️ Keyboard first, touch friendly
 
-Every major command has a shortcut (press <kbd>?</kbd> inside the app for the full list). On touch screens you get pinch to zoom, two finger panning and a thumb friendly tool bar. Pen pressure is supported on stylus devices. A grid overlay and full screen mode help with precise layouts.
+Every major command has a shortcut (press <kbd>?</kbd> inside the app for the full list). On touch screens you get pinch to zoom, two finger panning and a thumb friendly tool bar. Pen pressure is supported on stylus devices.
+
+### 📏 Precision
+
+Rulers, draggable guides, smart snapping to guides, edges and centers, a grid overlay, and an Info panel with a live RGB histogram and color readout under the pointer.
 
 ## Who is it for?
 
@@ -284,12 +305,11 @@ Codexus Pixel is built on one shared editing engine that powers every platform. 
 
 Planned for upcoming releases:
 
-* Adjustment layers and layer groups
+* Layer groups and smart objects
 * Generative fill and object aware AI selection
-* RAW photo and PSD file support
-* Pen tool with vector paths
-* Multiple documents in tabs
-* Batch export and shared presets
+* RAW camera files
+* 16 bit color and CMYK print workflows
+* Recordable actions and batch processing
 * Cloud sync between devices for teams
 
 ## Repository structure
@@ -302,7 +322,7 @@ Codexus Pixel
 │   ├── engine/           Adjustments, filters, looks and content aware healing
 │   ├── tools/            All selection, painting, retouching and design tools
 │   ├── ui/               Dialogs, curves editor and icons
-│   ├── io/               Opening, saving, PDF export and session recovery
+│   ├── io/               Opening, saving, PSD, PDF export and session recovery
 │   ├── main.js           Application shell
 │   └── styles.css        Interface theme
 ├── public/               Icons, AI model, sample photos and web manifest

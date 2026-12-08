@@ -147,6 +147,55 @@ with sync_playwright() as p:
     shot(page, "13-export")
     page.click("[data-cancel]")
 
+    # Adjustment layers, info panel, rulers and guides
+    open_sample(page)
+    page.evaluate("""() => { const a = window.codexusPixel; const d = a.doc;
+      const l = d.addAdjustment({ type: 'hue-saturation', params: { hue: -18, saturation: 35, lightness: 0 } }, 'Hue and Saturation');
+      const c = d.addAdjustment({ type: 'curves', params: { curves: { rgb: [[0,0],[64,48],[192,214],[255,255]], r: [[0,0],[255,255]], g: [[0,0],[255,255]], b: [[0,20],[255,235]] } } }, 'Curves');
+      const m = c.mask.getContext('2d'); const g = m.createLinearGradient(0, 0, 0, d.height); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      m.clearRect(0, 0, d.width, d.height); m.fillStyle = g; m.fillRect(0, 0, d.width, d.height);
+      d.guides = [{ v: true, pos: 600 }, { v: true, pos: 1200 }, { v: false, pos: 400 }, { v: false, pos: 800 }];
+      a.showRulers = true; a.commit('Adjustment Layers'); a.emit('layers'); }""")
+    page.evaluate("() => { document.querySelectorAll('#sidebar details').forEach(x => { const t = x.querySelector('summary').textContent; x.open = /Layers|Info/.test(t); }); }")
+    page.wait_for_timeout(1200)
+    page.mouse.move(*doc_point(page, 900, 500))
+    page.wait_for_timeout(300)
+    shot(page, "16-adjustment-layers")
+
+    page.keyboard.press("p")
+    for q, drag in [((300, 950), None), ((700, 700), (900, 600)), ((1300, 760), (1500, 900)), ((1500, 1100), None)]:
+        page.mouse.move(*doc_point(page, *q)); page.mouse.down()
+        if drag:
+            page.mouse.move(*doc_point(page, *drag), steps=4)
+        page.mouse.up()
+    page.mouse.move(*doc_point(page, 900, 1050))
+    page.wait_for_timeout(300)
+    shot(page, "17-pen-rulers-guides")
+    page.keyboard.press("Escape")
+
+    page.evaluate("() => { document.querySelectorAll('#sidebar details').forEach(x => { x.open = !/Info/.test(x.querySelector('summary').textContent); }); }")
+    page.evaluate("() => { const a = window.codexusPixel; a.showRulers = false; a.doc.guides = []; }")
+    page.keyboard.press("y")
+    page.mouse.move(*doc_point(page, 810, 520))
+    page.wait_for_timeout(200)
+    shot(page, "18-liquify")
+
+    # Several documents in tabs, one of them a layered product mockup made with distort
+    page.evaluate("""async () => { const r = await fetch('./samples/product.jpg'); const blob = await r.blob();
+      const f = new File([blob], 'Product Photo.jpg', { type: 'image/jpeg' }); window.__f = f; }""")
+    page.evaluate("""async () => { const a = window.codexusPixel; const c = document.createElement('canvas');
+      const bmp = await createImageBitmap(window.__f); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0);
+      const { Doc } = { Doc: a.doc.constructor }; const d = new Doc(1600, 1000, { background: '#e9eef8', name: 'Mockup' });
+      const card = d.addLayer('Card'); const x = card.ctx; x.fillStyle = '#ffffff'; x.shadowColor = 'rgba(0,0,0,.25)'; x.shadowBlur = 40; x.fillRect(200, 150, 1200, 700);
+      const photo = d.addLayer('Product'); photo.ctx.drawImage(c, 260, 210, 640, 480);
+      photo.fx.shadow.on = true; photo.fx.shadow.blur = 30; photo.fx.shadow.y = 16;
+      const t = d.addLayer('Title'); t.text = { font: 'Inter', size: 72, weight: '800', italic: false, align: 'left', value: 'Ocean Vase', x: 960, y: 260, color: '#1b2440', spacing: 0, lineHeight: 1.2 };
+      const t2 = d.addLayer('Price'); t2.text = { font: 'Inter', size: 44, weight: '600', italic: false, align: 'left', value: 'Handmade ceramic, $49', x: 964, y: 380, color: '#2f6bff', spacing: 0, lineHeight: 1.3 };
+      a.io.setDoc(d); }""")
+    page.evaluate("""() => { const a = window.codexusPixel; const d = a.doc; for (const l of d.layers) if (l.text) { const t = l.text; const x = l.ctx; x.font = `${t.weight} ${t.size}px Inter, system-ui, sans-serif`; x.fillStyle = t.color; x.textBaseline = 'top'; x.fillText(t.value, t.x, t.y); } a.commit('Mockup'); a.emit('layers'); }""")
+    page.wait_for_timeout(1000)
+    shot(page, "19-tabs-mockup")
+
     # Phone layout
     m = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     mp = m.new_page()

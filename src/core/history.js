@@ -25,6 +25,9 @@ export class History {
         maskOn: l.maskOn,
         fx: JSON.parse(JSON.stringify(l.fx)),
         text: l.text ? { ...l.text } : null,
+        adjust: l.adjust ? JSON.parse(JSON.stringify(l.adjust)) : null,
+        clip: l.clip,
+        locked: l.locked,
         mask: l.mask ? cloneCanvas(l.mask) : null,
         canvas: cloneCanvas(l.canvas),
       })),
@@ -53,9 +56,17 @@ export class History {
     if (!entry) return;
     const s = entry.state;
     const doc = this.app.doc;
+    // End any tool session in progress so no stale preview survives the restore.
+    const tool = this.app.tool;
+    if (tool && tool.abort) tool.abort();
+    this.app.override = null;
+    this.app.cropRect = null;
+    const sameSize = doc.width === s.width && doc.height === s.height;
     doc.width = s.width;
     doc.height = s.height;
-    doc.selection = s.selection ? s.selection.clone() : null;
+    // Keep the current selection across undo and redo, as long as the image size is unchanged.
+    const keepSel = doc.selection && sameSize;
+    doc.selection = keepSel ? doc.selection : (s.selection ? s.selection.clone() : null);
     doc.layers = s.layers.map((ls) => {
       const l = Layer.fromCanvas(ls.canvas, ls.name);
       l.id = ls.id;

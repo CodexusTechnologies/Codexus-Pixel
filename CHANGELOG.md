@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0
+
+A professional update with a full quality audit of every tool and command.
+
+* **Adjustment layers:** Curves and every adjustment as non destructive layers with masks, editable at any time
+* **Photoshop PSD:** open and save PSD files with layers, masks, opacity, blend modes, visibility and clipping
+* **Tabs:** work on several images at once
+* **Liquify:** Push, Bloat, Pinch, Twirl and Restore
+* **Pen tool:** bezier paths that become selections, fills or strokes
+* **Distort and perspective** in Free Transform
+* **Clipping masks** and **layer locking**
+* **Rulers, guides and smart snapping**
+* **Info panel** with a live RGB histogram and color readout
+* **Brush smoothing** for steadier lines
+* **Fixes:** Undo while transforming no longer leaves a ghost preview, Undo keeps the active selection, menu commands no longer interfere with unfinished text, the image stays centered when tabs appear
+* **Quality:** a new automated audit checks 180 commands, tools and panels on every change
+
 ## 1.1.0
 
 A major update focused on AI, retouching and professional layer work.

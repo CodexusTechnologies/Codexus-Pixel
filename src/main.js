@@ -7,7 +7,7 @@ import { Selection, blendBySelection } from './core/selection.js';
 import { History } from './core/history.js';
 import { View } from './core/view.js';
 import {
-  ADJUSTMENTS, QUICK, applyCurves, histogram,
+  ADJUSTMENTS, QUICK, applyCurves, histogram, ADJUSTMENT_LAYER_TYPES, adjustmentName,
 } from './engine/adjust.js';
 import { FILTERS, gaussian } from './engine/filters.js';
 import { LOOKS, applyLook } from './engine/looks.js';
@@ -15,7 +15,7 @@ import { inpaint } from './engine/heal.js';
 import { createTools, contentBounds } from './tools/tools.js';
 import { icon } from './ui/icons.js';
 import { openForm, confirmBox, info, toast } from './ui/dialogs.js';
-import { CURVES_HTML, wireCurves } from './ui/curves.js';
+import { CURVES_HTML, wireCurves, blankCurves } from './ui/curves.js';
 import {
   pickFile, fileToCanvas, readProject, projectBlob, canvasToBlob, saveBlob, baseName, PROJECT_EXT, isNative,
 } from './io/files.js';
@@ -41,6 +41,9 @@ const app = {
   clipboard: null,
   maskEdit: false,
   showGrid: false,
+  showRulers: false,
+  showGuides: true,
+  snap: true,
   gridSize: 50,
   actions: {},
   listeners: {},
@@ -69,19 +72,85 @@ function finishEditing() {
   if (app.tool && app.tool.deactivate) app.tool.deactivate();
 }
 
-function setDoc(doc, label = 'Open') {
+/* ---------- Documents in tabs ---------- */
+
+app.tabs = [];
+app.tabIndex = -1;
+
+function saveTabView() {
+  const t = app.tabs[app.tabIndex];
+  if (t) { t.zoom = app.view.zoom; t.panX = app.view.panX; t.panY = app.view.panY; }
+}
+
+function activateTab(i, fit = false) {
   finishEditing();
-  app.doc = doc;
+  saveTabView();
+  const t = app.tabs[i];
+  app.tabIndex = i;
+  app.doc = t ? t.doc : null;
+  app.history = t ? t.history : new History(app);
   app.maskEdit = false;
   app.override = null;
   app.cropRect = null;
-  app.history.reset(doc, label);
-  app.view.fitted = false;
-  app.view.fit();
+  renderTabs();
+  // The tab bar can change the workspace height, so measure again before fitting.
+  app.view.resize();
+  if (t) {
+    if (fit || t.zoom === undefined) { app.view.fitted = false; app.view.fit(); } else {
+      app.view.zoom = t.zoom; app.view.panX = t.panX; app.view.panY = t.panY; app.emit('zoom');
+    }
+    $('#welcome').classList.remove('show');
+    document.title = `${t.doc.name} · Codexus Pixel`;
+  } else {
+    $('#welcome').classList.add('show');
+    document.title = 'Codexus Pixel';
+  }
   app.view.invalidate();
-  $('#welcome').classList.remove('show');
-  document.title = `${doc.name} · Codexus Pixel`;
   app.emit('doc');
+  app.emit('history');
+  renderTabs();
+}
+
+function setDoc(doc, label = 'Open') {
+  finishEditing();
+  saveTabView();
+  const history = new History(app);
+  app.tabs.push({ doc, history });
+  app.doc = doc;
+  history.reset(doc, label);
+  activateTab(app.tabs.length - 1, true);
+}
+
+async function closeTab(i = app.tabIndex) {
+  const t = app.tabs[i];
+  if (!t) return;
+  if (i !== app.tabIndex) activateTab(i);
+  if (!(await guardDirty())) return;
+  app.tabs.splice(i, 1);
+  app.tabIndex = -1;
+  activateTab(Math.min(i, app.tabs.length - 1), false);
+}
+
+function renderTabs() {
+  const bar = $('#tabbar');
+  if (!bar) return;
+  bar.innerHTML = '';
+  app.tabs.forEach((t, i) => {
+    const el = document.createElement('div');
+    el.className = `doc-tab${i === app.tabIndex ? ' active' : ''}`;
+    el.innerHTML = `<span class="tname"></span>${t.doc.dirty ? '<i class="dirty" title="Unsaved changes"></i>' : ''}<button class="tclose" title="Close">${icon('close', 12)}</button>`;
+    el.querySelector('.tname').textContent = `${t.doc.name}  ${t.doc.width}×${t.doc.height}`;
+    el.onclick = (e) => { if (e.target.closest('.tclose')) closeTab(i); else if (i !== app.tabIndex) activateTab(i); };
+    el.onauxclick = (e) => { if (e.button === 1) closeTab(i); };
+    bar.appendChild(el);
+  });
+  const add = document.createElement('button');
+  add.className = 'tab-add';
+  add.title = 'New image';
+  add.innerHTML = icon('plus', 14);
+  add.onclick = () => newDocument();
+  bar.appendChild(add);
+  bar.hidden = !app.tabs.length;
 }
 
 function requireDoc() {
@@ -108,7 +177,6 @@ const PRESETS = [
 ];
 
 async function newDocument(preset) {
-  if (!(await guardDirty())) return;
   let w = 1920; let h = 1080; let bg = '#ffffff';
   if (preset) {
     const p = PRESETS.find((x) => x[0] === preset);
@@ -146,6 +214,11 @@ async function openAny(file) {
       setDoc(await readProject(file), 'Open Project');
       return;
     }
+    if (file.name.toLowerCase().endsWith('.psd')) {
+      const { readPsdFile } = await import('./io/psd.js');
+      setDoc(await readPsdFile(file), 'Open PSD');
+      return;
+    }
     const c = await fileToCanvas(file);
     const doc = new Doc(c.width, c.height, { background: null, name: baseName(file.name) });
     doc.layers[0].ctx.drawImage(c, 0, 0);
@@ -156,8 +229,7 @@ async function openAny(file) {
 }
 
 async function openDialog() {
-  if (!(await guardDirty())) return;
-  openAny(await pickFile(`image/*,${PROJECT_EXT}`));
+  openAny(await pickFile(`image/*,${PROJECT_EXT},.psd`));
 }
 
 async function placeImage(file) {
@@ -243,6 +315,7 @@ async function quickExport() {
 function editSession() {
   const d = app.doc;
   const l = d.layer;
+
   const r = d.region();
   const { ctx } = l;
   const orig = ctx.getImageData(r.x, r.y, r.w, r.h);
@@ -273,8 +346,16 @@ function paramField(p) {
   return { id: p.id, label: p.label, type: 'range', min: p.min, max: p.max, step: p.step || 1, value: p.value, unit: p.unit };
 }
 
+function pixelLayerOk() {
+  if (!requireDoc()) return false;
+  const l = app.doc.layer;
+  if (l.locked) { toast('This layer is locked. Unlock it in the Layers panel.'); return false; }
+  if (l.adjust) { toast('Select an image layer, or double click the adjustment layer to change it'); return false; }
+  return true;
+}
+
 async function runAdjustment(def, label = def.name) {
-  if (!requireDoc()) return;
+  if (!pixelLayerOk()) return;
   if (app.maskEdit) { app.maskEdit = false; app.emit('layers'); }
   const s = editSession();
   if (!def.params || !def.params.length) {
@@ -308,7 +389,7 @@ async function runAdjustment(def, label = def.name) {
 }
 
 async function curvesDialog() {
-  if (!requireDoc()) return;
+  if (!pixelLayerOk()) return;
   const s = editSession();
   let curves = null;
   let raf = 0;
@@ -853,7 +934,85 @@ const layerOps = {
     app.tool.edit(l, false);
   },
   style: () => layerStyleDialog(),
+  adjustment: () => adjustmentLayerDialog(),
+  toggleClip() {
+    if (!requireDoc()) return;
+    const d = app.doc;
+    if (d.active === 0) { toast('The bottom layer cannot be clipped'); return; }
+    d.layer.clip = !d.layer.clip;
+    app.commit(d.layer.clip ? 'Create Clipping Mask' : 'Release Clipping Mask');
+    app.emit('layers');
+  },
+  toggleLock(i = app.doc && app.doc.active) {
+    if (!requireDoc()) return;
+    const l = app.doc.layers[i];
+    l.locked = !l.locked;
+    app.commit(l.locked ? 'Lock Layer' : 'Unlock Layer');
+    app.emit('layers');
+  },
 };
+
+async function adjustmentLayerDialog(existing) {
+  if (!requireDoc()) return;
+  const d = app.doc;
+  let l = existing;
+  let type;
+  if (!l) {
+    const pick = await openForm({
+      title: 'New Adjustment Layer',
+      ok: 'Continue',
+      fields: [
+        { type: 'html', html: '<p class="muted">Adjustment layers change everything below them without touching the pixels. You can edit, mask, hide or delete them at any time.</p>' },
+        { id: 'type', label: 'Adjustment', type: 'select', value: 'curves', options: ADJUSTMENT_LAYER_TYPES },
+      ],
+    });
+    if (!pick) return;
+    type = pick.type;
+  } else type = l.adjust.type;
+  const def = ADJUSTMENTS.find((a) => a.id === type);
+  const isNew = !l;
+  if (isNew) {
+    const params = type === 'curves' ? { curves: blankCurves() } : def ? Object.fromEntries(def.params.map((p) => [p.id, p.value])) : {};
+    l = d.addAdjustment({ type, params }, adjustmentName(type));
+    if (d.selection) { const m = ctx2d(l.mask); m.clearRect(0, 0, d.width, d.height); m.drawImage(d.selection.mask, 0, 0); }
+    app.emit('layers');
+  }
+  const before = JSON.parse(JSON.stringify(l.adjust));
+  const refresh = () => app.view.invalidate();
+  let res = true;
+  if (type === 'curves') {
+    res = await openForm({
+      title: `${isNew ? 'New' : 'Edit'} Curves Adjustment`,
+      ok: 'OK',
+      wide: true,
+      fields: [{ type: 'html', html: CURVES_HTML }],
+      onOpen(wrap) {
+        const c = wireCurves(wrap, histogram(ctx2d(d.composite()).getImageData(0, 0, d.width, d.height)), (cv) => { l.adjust.params.curves = cv; refresh(); });
+        if (l.adjust.params.curves) Object.assign(c, JSON.parse(JSON.stringify(l.adjust.params.curves)));
+        l.adjust.params.curves = c;
+        wrap.querySelector('#cv-ch').dispatchEvent(new Event('change'));
+        refresh();
+      },
+    });
+  } else if (def) {
+    res = await openForm({
+      title: `${isNew ? 'New' : 'Edit'} ${def.name} Adjustment`,
+      ok: 'OK',
+      fields: def.params.map((p) => paramField({ ...p, value: l.adjust.params[p.id] ?? p.value })),
+      onChange(v) { l.adjust.params = v; refresh(); },
+      onOpen(_w, read) { l.adjust.params = read(); refresh(); },
+    });
+    if (res) l.adjust.params = res;
+  }
+  if (!res) {
+    if (isNew) { d.removeLayer(d.layers.indexOf(l)); app.emit('layers'); } else l.adjust = before;
+    refresh();
+    return;
+  }
+  app.maskEdit = false;
+  app.commit(isNew ? `New ${adjustmentName(type)} Layer` : `Edit ${adjustmentName(type)} Layer`);
+  app.emit('layers');
+}
 
 async function layerStyleDialog() {
   if (!requireDoc()) return;
@@ -903,11 +1062,13 @@ const MENUS = [
     ['Place Image as Layer…', `${MOD}+Shift+P`, () => placeImage()],
     '-',
     ['Save Project (.cxp)', `${MOD}+S`, saveProject],
+    ['Save as Photoshop (.psd)', `${MOD}+Shift+S`, savePsd],
     ['Export As…', `${MOD}+Shift+E`, exportDialog],
     ['Quick Export PNG', `${MOD}+Shift+Alt+E`, quickExport],
     ['Export as PDF', '', exportPdf],
     '-',
     ['Recover Last Session', '', recoverSession],
+    ['Close', `${MOD}+W`, () => closeTab()],
   ]],
   ['Edit', [
     ['Undo', `${MOD}+Z`, () => app.history.undo()],
@@ -981,7 +1142,10 @@ const MENUS = [
     ['Delete Layer', '', layerOps.remove],
     ['Rename Layer…', '', () => app.doc && layerOps.rename()],
     '-',
+    ['New Adjustment Layer…', `${MOD}+Shift+A`, layerOps.adjustment],
     ['Layer Style…', '', layerOps.style],
+    ['Create or Release Clipping Mask', `${MOD}+Alt+G`, layerOps.toggleClip],
+    ['Lock or Unlock Layer', `${MOD}+/`, () => layerOps.toggleLock()],
     ['Add Mask (Reveal All or Selection)', '', () => layerOps.addMask(true)],
     ['Invert Mask', '', layerOps.invertMask],
     ['Enable or Disable Mask', '', layerOps.toggleMask],
@@ -1003,6 +1167,11 @@ const MENUS = [
     ['Fit on Screen', `${MOD}+0`, () => app.view.fit()],
     ['Actual Pixels', `${MOD}+1`, () => app.view.actual()],
     '-',
+    ['Show or Hide Rulers', `${MOD}+R`, () => { app.showRulers = !app.showRulers; app.view.request(); }],
+    ['Show or Hide Guides', `${MOD}+;`, () => { app.showGuides = !app.showGuides; app.view.request(); }],
+    ['New Guide…', '', newGuide],
+    ['Clear Guides', '', () => { if (app.doc) { app.doc.guides = []; app.view.request(); } }],
+    ['Snap On or Off', `${MOD}+Shift+;`, () => { app.snap = !app.snap; toast(app.snap ? 'Snapping on' : 'Snapping off'); }],
     ['Show or Hide Grid', `${MOD}+'`, toggleGrid],
     ['Grid Size…', '', gridSize],
     ['Toggle Panels', 'Tab', () => document.body.classList.toggle('panels-hidden')],
@@ -1013,6 +1182,22 @@ const MENUS = [
     ['About Codexus Pixel', '', showAbout],
   ]],
 ];
+
+async function newGuide() {
+  if (!requireDoc()) return;
+  const r = await openForm({
+    title: 'New Guide',
+    ok: 'Add',
+    fields: [
+      { id: 'o', label: 'Orientation', type: 'select', value: 'v', options: [['v', 'Vertical'], ['h', 'Horizontal']] },
+      { id: 'pos', label: 'Position (px)', type: 'number', value: Math.round(app.doc.width / 2), min: 0, max: 16000 },
+    ],
+  });
+  if (!r) return;
+  app.doc.guides = app.doc.guides || [];
+  app.doc.guides.push({ v: r.o === 'v', pos: r.pos });
+  app.view.request();
+}
 
 function toggleGrid() { app.showGrid = !app.showGrid; app.view.request(); }
 
@@ -1069,6 +1254,16 @@ function trim() {
   afterTransform('Trim');
 }
 
+async function savePsd() {
+  if (!requireDoc()) return;
+  finishEditing();
+  await busy('Writing Photoshop file…', async () => {
+    const { psdBlob } = await import('./io/psd.js');
+    const r = await saveBlob(psdBlob(app.doc), `${app.doc.name}.psd`);
+    if (r !== 'cancelled') toast('Saved as PSD with layers');
+  });
+}
+
 async function exportPdf() {
   if (!requireDoc()) return;
   const blob = await canvasToPdf(flattenedCanvas(1, '#ffffff'));
@@ -1078,7 +1273,6 @@ async function exportPdf() {
 async function recoverSession() {
   const rec = await loadRecovery();
   if (!rec) { toast('There is no saved session to recover'); return; }
-  if (!(await guardDirty())) return;
   try {
     const doc = await readProject(new File([rec.blob], `${rec.meta.name}${PROJECT_EXT}`));
     setDoc(doc, 'Recovered Session');
@@ -1107,7 +1301,11 @@ function buildMenus() {
       const b = document.createElement('button');
       b.className = 'menu-item';
       b.innerHTML = `<span>${it[0]}</span><kbd>${it[1] || ''}</kbd>`;
-      b.onclick = () => { closeMenus(); it[2](); };
+      b.onclick = () => {
+        closeMenus();
+        if (it[0] === 'Undo' || it[0] === 'Redo') { if (app.tool && app.tool.abort) app.tool.abort(); } else finishEditing();
+        it[2]();
+      };
       list.appendChild(b);
     });
     $('.menu-title', m).onclick = (e) => {
@@ -1255,8 +1453,19 @@ function buildSidebar() {
         <button class="icon-btn" data-l="down" title="Move down">${icon('down', 16)}</button>
         <button class="icon-btn" data-l="addMask" title="Add layer mask">${icon('mask', 16)}</button>
         <button class="icon-btn" data-l="style" title="Layer style">${icon('fx', 16)}</button>
+        <button class="icon-btn" data-l="adjustment" title="New adjustment layer">${icon('adjust', 16)}</button>
         <button class="icon-btn" data-l="mergeDown" title="Merge down">${icon('merge', 16)}</button>
         <button class="icon-btn" data-l="remove" title="Delete layer">${icon('trash', 16)}</button>
+      </div>
+    </details>
+    <details class="panel" id="info-panel"><summary>${icon('info', 16)}<span>Info and Histogram</span></summary>
+      <div class="info">
+        <canvas id="histo" width="512" height="160"></canvas>
+        <div class="info-grid">
+          <span>R</span><b id="i-r">·</b><span>G</span><b id="i-g">·</b><span>B</span><b id="i-b">·</b>
+          <span>HEX</span><b id="i-hex">·</b><span>X</span><b id="i-x">·</b><span>Y</span><b id="i-y">·</b>
+        </div>
+        <p class="muted small" id="i-sel"></p>
       </div>
     </details>
     <details class="panel"><summary>${icon('history', 16)}<span>History</span></summary>
@@ -1296,6 +1505,7 @@ function buildSidebar() {
     app.view.invalidate();
   });
   op.addEventListener('change', () => app.doc && app.commit('Layer Opacity'));
+  $('#info-panel').addEventListener('toggle', () => { renderHistogram(); renderInfo(); });
   $('#sheet-close').onclick = () => document.body.classList.remove('sheet-open');
   sb.querySelector('.quick').addEventListener('click', (e) => {
     const b = e.target.closest('[data-q]');
@@ -1335,9 +1545,11 @@ function renderLayers() {
     const row = document.createElement('div');
     row.className = `layer${i === d.active ? ' active' : ''}${l.visible ? '' : ' hidden'}`;
     const badges = `${l.text ? '<i class="badge">T</i>' : ''}${l.fx && (l.fx.shadow.on || l.fx.stroke.on || l.fx.glow.on) ? '<i class="badge">fx</i>' : ''}`;
-    row.innerHTML = `<button class="icon-btn vis" title="Show or hide">${icon(l.visible ? 'eye' : 'eyeOff', 16)}</button><div class="lthumb${i === d.active && !app.maskEdit && l.mask ? ' sel' : ''}"></div>${l.mask ? `<div class="lthumb mthumb${i === d.active && app.maskEdit ? ' sel' : ''}${l.maskOn ? '' : ' off'}" title="Layer mask. Click to paint on the mask, Shift click to turn it off"></div>` : ''}<span class="lname"></span>${badges}<small>${l.blend === 'source-over' ? '' : BLEND_MODES.find((b) => b[0] === l.blend)[1]}${l.opacity < 1 ? ` ${Math.round(l.opacity * 100)}%` : ''}</small>`;
+    if (l.clip) row.classList.add('clipped');
+    row.innerHTML = `<button class="icon-btn vis" title="Show or hide">${icon(l.visible ? 'eye' : 'eyeOff', 16)}</button>${l.clip ? `<span class="clip-arrow" title="Clipped to the layer below">${icon('down', 12)}</span>` : ''}<div class="lthumb${l.adjust ? ' adj' : ''}${i === d.active && !app.maskEdit && l.mask && !l.adjust ? ' sel' : ''}"></div>${l.mask ? `<div class="lthumb mthumb${i === d.active && (app.maskEdit || l.adjust) ? ' sel' : ''}${l.maskOn ? '' : ' off'}" title="Layer mask. Click to paint on the mask, Shift click to turn it off"></div>` : ''}<span class="lname"></span>${badges}<small>${l.blend === 'source-over' ? '' : BLEND_MODES.find((b) => b[0] === l.blend)[1]}${l.opacity < 1 ? ` ${Math.round(l.opacity * 100)}%` : ''}</small><button class="icon-btn lock${l.locked ? ' on' : ''}" title="${l.locked ? 'Unlock layer' : 'Lock layer'}">${icon(l.locked ? 'lock' : 'unlock', 14)}</button>`;
     $('.lname', row).textContent = l.name;
-    $('.lthumb', row).appendChild(thumb(l.canvas, 44, 32));
+    if (l.adjust) $('.lthumb', row).innerHTML = icon('adjust', 22);
+    else $('.lthumb', row).appendChild(thumb(l.canvas, 44, 32));
     if (l.mask) {
       const mt = makeCanvas(l.mask.width, l.mask.height);
       const mx = ctx2d(mt);
@@ -1346,6 +1558,7 @@ function renderLayers() {
       $('.mthumb', row).appendChild(thumb(mt, 44, 32));
     }
     row.onclick = (e) => {
+      if (e.target.closest('.lock')) { layerOps.toggleLock(i); return; }
       if (e.target.closest('.vis')) {
         l.visible = !l.visible;
         app.commit(l.visible ? 'Show Layer' : 'Hide Layer');
@@ -1360,7 +1573,10 @@ function renderLayers() {
       renderLayers();
       renderStatus();
     };
-    row.ondblclick = (e) => { if (l.text) layerOps.editText(i); else if (!e.target.closest('.lthumb')) layerOps.rename(i); };
+    row.ondblclick = (e) => {
+      if (e.target.closest('.lock') || e.target.closest('.vis')) return;
+      if (l.adjust) { d.active = i; adjustmentLayerDialog(l); } else if (l.text) layerOps.editText(i); else if (!e.target.closest('.lthumb')) layerOps.rename(i);
+    };
     box.appendChild(row);
   }
   const l = d.layer;
@@ -1388,7 +1604,46 @@ function renderHistory() {
 let looksTimer = 0;
 function scheduleLooks() {
   clearTimeout(looksTimer);
-  looksTimer = setTimeout(renderLooks, 700);
+  looksTimer = setTimeout(() => { renderLooks(); renderHistogram(); renderInfo(); }, 700);
+}
+
+function renderHistogram() {
+  const cv = $('#histo');
+  if (!cv || !app.doc || !$('#info-panel').open) return;
+  const src = thumb(app.doc.composite(), 400, 400);
+  const d = ctx2d(src).getImageData(0, 0, src.width, src.height).data;
+  const h = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; h[0][d[i]]++; h[1][d[i + 1]]++; h[2][d[i + 2]]++; }
+  const x = cv.getContext('2d');
+  x.clearRect(0, 0, cv.width, cv.height);
+  x.fillStyle = '#0f1424';
+  x.fillRect(0, 0, cv.width, cv.height);
+  const max = Math.max(1, ...h.map((a) => Math.max(...a)));
+  x.globalCompositeOperation = 'screen';
+  ['#ff4d5e', '#3ddc84', '#3f8bff'].forEach((col, c) => {
+    x.fillStyle = col;
+    x.globalAlpha = 0.75;
+    for (let i = 0; i < 256; i++) {
+      const v = Math.sqrt(h[c][i] / max) * cv.height;
+      x.fillRect(i * 2, cv.height - v, 2, v);
+    }
+  });
+  x.globalAlpha = 1;
+  x.globalCompositeOperation = 'source-over';
+}
+
+function renderInfo(p) {
+  if (!$('#info-panel') || !$('#info-panel').open || !app.doc) return;
+  const d = app.doc;
+  const set = (id, v) => { $(id).textContent = v; };
+  if (p && app.view.comp) {
+    const c = ctx2d(app.view.comp).getImageData(Math.floor(p.x), Math.floor(p.y), 1, 1).data;
+    set('#i-r', c[0]); set('#i-g', c[1]); set('#i-b', c[2]);
+    set('#i-hex', `#${[c[0], c[1], c[2]].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase()}`);
+    set('#i-x', Math.floor(p.x)); set('#i-y', Math.floor(p.y));
+  }
+  const b = d.selection && d.selection.bounds;
+  set('#i-sel', b ? `Selection ${b.w} × ${b.h} px at ${b.x}, ${b.y}` : `Image ${d.width} × ${d.height} px, ${d.layers.length} layers`);
 }
 
 function renderLooks() {
@@ -1517,6 +1772,24 @@ function bindPointer() {
     cv.style.cursor = 'grabbing';
   };
 
+  let guideDrag = null;
+  const SNAP_TOOLS = ['marquee', 'crop', 'shape', 'gradient', 'pen', 'text', 'lasso'];
+  const snap = (p) => {
+    if (!app.snap || !app.doc) return p;
+    const d = app.doc;
+    const t = 8 / view.zoom;
+    const xs = [0, d.width / 2, d.width, ...(d.guides || []).filter((g) => g.v).map((g) => g.pos)];
+    const ys = [0, d.height / 2, d.height, ...(d.guides || []).filter((g) => !g.v).map((g) => g.pos)];
+    const nx = xs.reduce((b, v) => (Math.abs(v - p.x) < Math.abs(b - p.x) ? v : b), Infinity);
+    const ny = ys.reduce((b, v) => (Math.abs(v - p.y) < Math.abs(b - p.y) ? v : b), Infinity);
+    return { x: Math.abs(nx - p.x) < t ? nx : p.x, y: Math.abs(ny - p.y) < t ? ny : p.y };
+  };
+  const P = (ev) => (SNAP_TOOLS.includes(app.tool.id) ? snap(view.toDoc(ev)) : view.toDoc(ev));
+  const guideAt = (l) => {
+    const d = app.doc;
+    return (d.guides || []).find((g) => (g.v ? Math.abs(view.panX + g.pos * view.zoom - l.x) < 5 : Math.abs(view.panY + g.pos * view.zoom - l.y) < 5));
+  };
+
   cv.addEventListener('pointerdown', (e) => {
     if (!app.doc) return;
     e.preventDefault();
@@ -1535,12 +1808,35 @@ function bindPointer() {
     if (pointers.size > 2) return;
     if (e.button === 1 || spaceDown || app.tool.pan) { startPan(e); return; }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const lp = view.local(e);
+    const d0 = app.doc;
+    if (app.showRulers && (lp.x < 20 || lp.y < 20)) {
+      d0.guides = d0.guides || [];
+      const g = { v: lp.x < 20, pos: 0 };
+      d0.guides.push(g);
+      guideDrag = g;
+      return;
+    }
+    const existing = (app.tool.id === 'move' || app.tool.id === 'hand') && guideAt(lp);
+    if (existing) { guideDrag = existing; return; }
+    const READONLY = ['eyedropper', 'hand', 'zoom', 'marquee', 'lasso', 'wand', 'crop', 'text', 'shape', 'pen'];
+    if (app.doc.layer.locked && !READONLY.includes(app.tool.id)) { toast('This layer is locked. Unlock it in the Layers panel.'); return; }
     drawing = true;
-    if (app.tool.down) app.tool.down(view.toDoc(e), e);
+    if (app.tool.down) app.tool.down(P(e), e);
   });
 
   cv.addEventListener('pointermove', (e) => {
     view.pointer = view.local(e);
+    if (guideDrag) {
+      const q = view.toDoc(e);
+      guideDrag.pos = Math.round(guideDrag.v ? q.x : q.y);
+      view.request();
+      return;
+    }
+    if (app.doc && (app.tool.id === 'move' || app.tool.id === 'hand') && !panning && !drawing) {
+      const g = guideAt(view.pointer);
+      cv.style.cursor = g ? (g.v ? 'ew-resize' : 'ns-resize') : app.tool.cursor || 'default';
+    }
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (gesture && pointers.size >= 2) {
       const [a, b] = [...pointers.values()];
@@ -1565,10 +1861,12 @@ function bindPointer() {
       return;
     }
     const p = app.doc ? view.toDoc(e) : null;
-    renderStatus(p && p.x >= 0 && p.y >= 0 && p.x < app.doc.width && p.y < app.doc.height ? p : null);
+    const inside = p && p.x >= 0 && p.y >= 0 && p.x < app.doc.width && p.y < app.doc.height ? p : null;
+    renderStatus(inside);
+    if (inside) renderInfo(inside);
     if (drawing && app.tool.move) {
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-      (evs.length ? evs : [e]).forEach((ev) => app.tool.move(view.toDoc(ev), ev));
+      (evs.length ? evs : [e]).forEach((ev) => app.tool.move(P(ev), ev));
     } else if (app.tool.move && app.tool.id === 'eyedropper') {
       /* hover does nothing for eyedropper unless pressed */
     }
@@ -1577,11 +1875,19 @@ function bindPointer() {
 
   const end = (e) => {
     pointers.delete(e.pointerId);
+    if (guideDrag) {
+      const d = app.doc;
+      const max = guideDrag.v ? d.width : d.height;
+      if (guideDrag.pos < 0 || guideDrag.pos > max) d.guides = d.guides.filter((g) => g !== guideDrag);
+      guideDrag = null;
+      view.request();
+      return;
+    }
     if (gesture) { if (pointers.size < 2) gesture = null; return; }
     if (panning) { panning = null; cv.style.cursor = app.tool.cursor || 'default'; return; }
     if (drawing) {
       drawing = false;
-      if (app.tool.up) app.tool.up(view.toDoc(e), e);
+      if (app.tool.up) app.tool.up(P(e), e);
     }
   };
   cv.addEventListener('pointerup', end);
@@ -1624,6 +1930,10 @@ function bindKeys() {
     const k = e.code && e.code.startsWith('Key') ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();
     if (app.tool && app.tool.onKey && !mod && app.tool.onKey(e)) { e.preventDefault(); return; }
     const run = (fn) => { e.preventDefault(); fn(); };
+    if (app.tool && app.tool.editing && (mod || k === 'escape')) {
+      if (k === 'escape') { e.preventDefault(); app.tool.finish(); return; }
+      if (k !== 'z' && k !== 'y') app.tool.finish();
+    }
     if (mod) {
       if (k === 'z' && e.shiftKey) return run(() => app.history.redo());
       if (k === 'z') return run(() => app.history.undo());
@@ -1631,7 +1941,11 @@ function bindKeys() {
       if (k === 'n' && e.shiftKey) return run(layerOps.add);
       if (k === 'n') return run(() => newDocument());
       if (k === 'o') return run(openDialog);
-      if (k === 's') return run(saveProject);
+      if (k === 's' && e.shiftKey) return run(savePsd);
+      if (k === 's' && !e.altKey) return run(saveProject);
+      if (k === 'w') return run(() => closeTab());
+      if (k === 'r' && !e.altKey && !e.shiftKey) return run(() => { app.showRulers = !app.showRulers; app.view.request(); });
+      if (e.key === ';' && !e.shiftKey) return run(() => { app.showGuides = !app.showGuides; app.view.request(); });
       if (k === 'e' && e.shiftKey && e.altKey) return run(quickExport);
       if (k === 'e' && e.shiftKey) return run(exportDialog);
       if (k === 'e') return run(layerOps.mergeDown);
@@ -1639,6 +1953,9 @@ function bindKeys() {
       if (k === 'a') return run(selectAll);
       if (k === 'd') return run(deselect);
       if (k === 't') return run(() => app.setTool('transform'));
+      if (k === 'a' && e.shiftKey) return run(layerOps.adjustment);
+      if (k === 'g' && e.altKey) return run(layerOps.toggleClip);
+      if (e.key === '/') return run(() => layerOps.toggleLock());
       if (k === 'm') return run(curvesDialog);
       if (k === 'f' && e.shiftKey) return run(contentAwareFill);
       if (k === 'r' && e.altKey) return run(removeBackground);
@@ -1701,7 +2018,7 @@ function bindDropAndPaste() {
     hint.classList.remove('show');
     const f = e.dataTransfer.files && e.dataTransfer.files[0];
     if (!f) return;
-    if (!app.doc || f.name.toLowerCase().endsWith(PROJECT_EXT)) openAny(f); else placeImage(f);
+    if (!app.doc || /\.(cxp|psd)$/i.test(f.name)) openAny(f); else placeImage(f);
   });
   window.addEventListener('paste', (e) => {
     if (isTyping(e)) return;
@@ -1750,7 +2067,7 @@ function boot() {
   app.on('tool', renderOptions);
   app.on('color', renderColor);
   app.on('zoom', () => renderStatus());
-  app.on('history', () => { renderHistory(); renderLayers(); scheduleLooks(); renderStatus(); scheduleAutosave(); });
+  app.on('history', () => { renderHistory(); renderLayers(); scheduleLooks(); renderStatus(); scheduleAutosave(); renderTabs(); });
   app.on('selection', () => renderStatus());
   app.onRender = () => { if (app.tool && app.tool.position) app.tool.position(); };
   app.on('layers', () => { renderLayers(); app.view.invalidate(); });
@@ -1772,7 +2089,7 @@ function boot() {
     });
   }
   window.addEventListener('beforeunload', (e) => {
-    if (!window.codexusDesktop && !isNative() && app.doc && app.doc.dirty) { e.preventDefault(); e.returnValue = ''; }
+    if (!window.codexusDesktop && !isNative() && app.tabs.some((t) => t.doc.dirty)) { e.preventDefault(); e.returnValue = ''; }
   });
   const params = new URLSearchParams(location.search);
   if (params.has('sample')) loadSample(params.get('sample'));

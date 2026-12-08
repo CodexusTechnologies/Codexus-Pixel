@@ -62,7 +62,7 @@ function tmp(w, h) {
 // What a paint tool edits: the layer pixels, or its mask while mask editing is on.
 export function paintTarget(app) {
   const l = app.doc.layer;
-  if (app.maskEdit && l.mask) return { canvas: l.mask, ctx: ctx2d(l.mask), isMask: true, layer: l };
+  if ((app.maskEdit || l.adjust) && l.mask) return { canvas: l.mask, ctx: ctx2d(l.mask), isMask: true, layer: l };
   return { canvas: l.canvas, ctx: l.ctx, isMask: false, layer: l };
 }
 
@@ -125,7 +125,7 @@ class StrokeSession {
       this.xctx.drawImage(this.target.canvas, 0, 0);
       this.compose(this.xctx, this.opacity);
       previewTarget(this.app, this.target, this.scratch);
-      this.app.view.invalidate();
+      this.app.view.invalidate(this.app.doc.active);
     });
   }
 
@@ -234,11 +234,12 @@ export function createTools(app) {
       hint: mode === 'erase'
         ? 'Drag to erase. While editing a layer mask, the eraser hides pixels.'
         : 'Drag to paint. Pen pressure is supported. While editing a layer mask, the brush reveals pixels.',
-      defaults: { size: mode === 'erase' ? 40 : 24, hardness: mode === 'erase' ? 80 : 65, opacity: 100 },
+      defaults: { size: mode === 'erase' ? 40 : 24, hardness: mode === 'erase' ? 80 : 65, opacity: 100, smooth: 20 },
       options: [
         { id: 'size', label: 'Size', type: 'range', min: 1, max: 800, unit: 'px' },
         { id: 'hardness', label: 'Hardness', type: 'range', min: 0, max: 100, unit: '%' },
         { id: 'opacity', label: 'Opacity', type: 'range', min: 1, max: 100, unit: '%' },
+        { id: 'smooth', label: 'Smoothing', type: 'range', min: 0, max: 90, unit: '%' },
       ],
       down(p, e) {
         const op = o(id);
@@ -247,6 +248,7 @@ export function createTools(app) {
         this.dab = makeDab(op.size, op.hardness / 100, color);
         this.st = stamper(this, () => o(id));
         this.st.begin(p, e);
+        this.sm = p;
         this.s.preview(op.opacity / 100);
       },
       stamp(p, e) {
@@ -255,9 +257,13 @@ export function createTools(app) {
       },
       move(p, e) {
         if (!this.s) return;
-        if (this.st.move(p, e)) this.s.preview(o(id).opacity / 100);
+        // Smoothing follows the pointer with a lag, which steadies lines drawn by hand.
+        const k = (o(id).smooth || 0) / 100;
+        this.sm = this.sm ? { x: this.sm.x + (p.x - this.sm.x) * (1 - k), y: this.sm.y + (p.y - this.sm.y) * (1 - k) } : p;
+        if (this.st.move(k ? this.sm : p, e)) this.s.preview(o(id).opacity / 100);
       },
       up() {
+        this.sm = null;
         if (!this.s) return;
         this.s.commit(o(id).opacity / 100, this.s.target.isMask ? `${name} on Mask` : name);
         this.s = null;
@@ -485,7 +491,7 @@ export function createTools(app) {
       const n = Math.floor(dist / spacing);
       for (let i = 1; i <= n; i++) this.step({ x: this.last.x + ((p.x - this.last.x) * i) / n, y: this.last.y + ((p.y - this.last.y) * i) / n });
       this.last = p;
-      app.view.invalidate();
+      app.view.invalidate(app.doc.active);
     },
     up() {
       if (!this.active) return;
@@ -540,7 +546,7 @@ export function createTools(app) {
       } else {
         x.drawImage(this.orig, dx, dy);
       }
-      app.view.invalidate();
+      app.view.invalidate(app.doc.active);
     },
     up() {
       if (!this.orig) return;
@@ -569,9 +575,10 @@ export function createTools(app) {
 
   const transform = {
     id: 'transform', name: 'Free Transform', key: 'Q', icon: 'transform', cursor: 'default',
-    hint: 'Drag inside to move, corners to scale (Shift for free scaling), edges to stretch, outside or the round handle to rotate. Enter applies.',
-    defaults: {},
+    hint: 'Drag inside to move, corners to scale (Shift for free scaling), edges to stretch, outside or the round handle to rotate. Turn on Distort to move each corner freely. Enter applies.',
+    defaults: { distort: 0 },
     options: [
+      { id: 'distort', label: 'Distort', type: 'check' },
       { id: 'flipH', label: 'Flip H', type: 'button', action: () => transform.flip(-1, 1) },
       { id: 'flipV', label: 'Flip V', type: 'button', action: () => transform.flip(1, -1) },
       { id: 'rot90', label: 'Rotate 90°', type: 'button', action: () => transform.rotateBy(Math.PI / 2) },
@@ -604,6 +611,7 @@ export function createTools(app) {
     },
     render(ctx) {
       const t = this.t;
+      if (t.quad) { drawQuad(ctx, t.piece, t.quad); return; }
       ctx.save();
       ctx.imageSmoothingQuality = 'high';
       ctx.translate(t.cx, t.cy);
@@ -620,7 +628,7 @@ export function createTools(app) {
       x.drawImage(t.base, 0, 0);
       this.render(x);
       previewTarget(app, t.target, this.scr);
-      app.view.invalidate();
+      app.view.invalidate(app.doc.active);
     },
     corners() {
       const t = this.t;
@@ -635,6 +643,11 @@ export function createTools(app) {
     },
     hit(p) {
       const tol = 12 / app.view.zoom;
+      if (this.t.quad) {
+        const q = this.t.quad;
+        for (let i = 0; i < 4; i++) if (Math.hypot(q[i].x - p.x, q[i].y - p.y) < tol) return { kind: 'qcorner', i };
+        return { kind: pointInPoly(p, q) ? 'qmove' : 'none' };
+      }
       const { pts, mids, rotHandle } = this.corners();
       const near = (a) => Math.hypot(a.x - p.x, a.y - p.y) < tol;
       if (near(rotHandle)) return { kind: 'rotate' };
@@ -649,7 +662,8 @@ export function createTools(app) {
     down(p) {
       if (!this.t && !this.begin()) return;
       const t = this.t;
-      this.drag = { ...this.hit(p), start: p, s0: { ...t } };
+      if (o('transform').distort && !t.quad) t.quad = this.corners().pts.map((q) => ({ ...q }));
+      this.drag = { ...this.hit(p), start: p, s0: { ...t, quad: t.quad && t.quad.map((q) => ({ ...q })) } };
       if (this.drag.kind === 'corner') this.drag.anchor = this.corners().pts[(this.drag.i + 2) % 4];
       if (this.drag.kind === 'edge') this.drag.anchor = this.corners().mids[(this.drag.i + 2) % 4];
     },
@@ -657,6 +671,13 @@ export function createTools(app) {
       const g = this.drag;
       if (!g || !this.t) return;
       const t = this.t; const s0 = g.s0;
+      if (g.kind === 'qcorner') { t.quad[g.i] = { x: p.x, y: p.y }; this.preview(); return; }
+      if (g.kind === 'qmove') {
+        t.quad = s0.quad.map((q) => ({ x: q.x + p.x - g.start.x, y: q.y + p.y - g.start.y }));
+        this.preview();
+        return;
+      }
+      if (g.kind === 'none') return;
       if (g.kind === 'move') {
         t.cx = s0.cx + (p.x - g.start.x); t.cy = s0.cy + (p.y - g.start.y);
       } else if (g.kind === 'rotate') {
@@ -694,8 +715,16 @@ export function createTools(app) {
       this.preview();
     },
     up() { this.drag = null; },
-    flip(fx, fy) { if (!this.t && !this.begin()) return; this.t.sx *= fx; this.t.sy *= fy; this.preview(); },
-    rotateBy(a) { if (!this.t && !this.begin()) return; this.t.rot += a; this.preview(); },
+    flip(fx, fy) {
+      if (!this.t && !this.begin()) return;
+      if (this.t.quad) { const q = this.t.quad; this.t.quad = fx < 0 ? [q[1], q[0], q[3], q[2]] : [q[3], q[2], q[1], q[0]]; } else { this.t.sx *= fx; this.t.sy *= fy; }
+      this.preview();
+    },
+    rotateBy(a) {
+      if (!this.t && !this.begin()) return;
+      if (this.t.quad) { const q = this.t.quad; this.t.quad = [q[3], q[0], q[1], q[2]]; } else this.t.rot += a;
+      this.preview();
+    },
     apply() {
       const t = this.t;
       if (!t) return;
@@ -723,6 +752,18 @@ export function createTools(app) {
     },
     overlay(ctx, view) {
       if (!this.t) return;
+      if (this.t.quad) {
+        const sp = this.t.quad.map((q) => ({ x: view.panX + q.x * view.zoom, y: view.panY + q.y * view.zoom }));
+        ctx.strokeStyle = '#3fd0ff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        sp.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        sp.forEach((q) => { ctx.fillRect(q.x - 5, q.y - 5, 10, 10); ctx.strokeRect(q.x - 5, q.y - 5, 10, 10); });
+        return;
+      }
       const { pts, mids, rotHandle } = this.corners();
       const S = (q) => ({ x: view.panX + q.x * view.zoom, y: view.panY + q.y * view.zoom });
       const sp = pts.map(S);
@@ -1217,7 +1258,7 @@ export function createTools(app) {
     position() {
       const ta = this.ta;
       const l = this.editing;
-      if (!ta || !l) return;
+      if (!ta || !l || !l.text) return;
       const t = l.text;
       const v = app.view;
       const m = measureText(t);
@@ -1235,6 +1276,7 @@ export function createTools(app) {
     finish() {
       const l = this.editing;
       if (!l) return;
+      if (!l.text) { this.abort(); return; }
       this.editing = null;
       if (this.ta) { this.ta.remove(); this.ta = null; }
       const d = app.doc;
@@ -1287,15 +1329,327 @@ export function createTools(app) {
     },
   };
 
+
+  /* Liquify */
+
+  const liquify = {
+    id: 'liquify', name: 'Liquify', key: 'Y', icon: 'liquify', cursor: 'none',
+    hint: 'Push moves pixels, Bloat enlarges, Pinch shrinks, Twirl rotates and Restore paints the original back. Hold still to keep bloating, pinching or twirling.',
+    defaults: { mode: 'push', size: 160, strength: 50 },
+    options: [
+      { id: 'mode', label: 'Mode', type: 'select', options: [['push', 'Push'], ['bloat', 'Bloat'], ['pinch', 'Pinch'], ['twirlR', 'Twirl right'], ['twirlL', 'Twirl left'], ['restore', 'Restore']] },
+      { id: 'size', label: 'Size', type: 'range', min: 10, max: 800, unit: 'px' },
+      { id: 'strength', label: 'Strength', type: 'range', min: 1, max: 100, unit: '%' },
+    ],
+    down(p) {
+      const target = paintTarget(app);
+      if (target.isMask) { toast('Liquify works on layer pixels.'); return; }
+      if (target.layer.text) target.layer.text = null;
+      this.target = target;
+      this.orig = target.ctx.getImageData(0, 0, target.canvas.width, target.canvas.height);
+      this.last = p;
+      this.active = true;
+      if (o('liquify').mode !== 'push') {
+        this.step(p, { x: 0, y: 0 });
+        this.timer = setInterval(() => this.step(this.last, { x: 0, y: 0 }), 40);
+      }
+    },
+    step(c, delta) {
+      const op = o('liquify');
+      const r = op.size / 2;
+      const k = op.strength / 100;
+      const d = app.doc;
+      const reg = d.clampRect({ x: c.x - r - 2, y: c.y - r - 2, w: r * 2 + 4, h: r * 2 + 4 });
+      if (!reg) return;
+      const ctx = this.target.ctx;
+      const img = ctx.getImageData(reg.x, reg.y, reg.w, reg.h);
+      const src = Uint8ClampedArray.from(img.data);
+      const out = img.data;
+      const W = reg.w; const H = reg.h;
+      const orig = this.orig.data; const OW = this.orig.width;
+      const sample = (sx, sy, o4) => {
+        const x0 = Math.max(0, Math.min(W - 1, Math.floor(sx))); const y0 = Math.max(0, Math.min(H - 1, Math.floor(sy)));
+        const x1 = Math.min(W - 1, x0 + 1); const y1 = Math.min(H - 1, y0 + 1);
+        const fx = Math.max(0, Math.min(1, sx - x0)); const fy = Math.max(0, Math.min(1, sy - y0));
+        for (let ch = 0; ch < 4; ch++) {
+          const a = src[(y0 * W + x0) * 4 + ch]; const b = src[(y0 * W + x1) * 4 + ch];
+          const cc = src[(y1 * W + x0) * 4 + ch]; const dd = src[(y1 * W + x1) * 4 + ch];
+          out[o4 + ch] = (a * (1 - fx) + b * fx) * (1 - fy) + (cc * (1 - fx) + dd * fx) * fy;
+        }
+      };
+      const cx = c.x - reg.x; const cy = c.y - reg.y;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const dx = x - cx; const dy = y - cy;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist >= r) continue;
+          const t = 1 - (dist / r) ** 2;
+          const f = t * t * k;
+          const o4 = (y * W + x) * 4;
+          if (op.mode === 'push') sample(x - delta.x * f * 1.2, y - delta.y * f * 1.2, o4);
+          else if (op.mode === 'bloat') sample(cx + dx * (1 - 0.1 * f), cy + dy * (1 - 0.1 * f), o4);
+          else if (op.mode === 'pinch') sample(cx + dx * (1 + 0.1 * f), cy + dy * (1 + 0.1 * f), o4);
+          else if (op.mode === 'twirlR' || op.mode === 'twirlL') {
+            const a = (op.mode === 'twirlR' ? -1 : 1) * 0.12 * f;
+            const ca = Math.cos(a); const sa = Math.sin(a);
+            sample(cx + dx * ca - dy * sa, cy + dx * sa + dy * ca, o4);
+          } else {
+            const gi = ((reg.y + y) * OW + reg.x + x) * 4;
+            for (let ch = 0; ch < 4; ch++) out[o4 + ch] = src[o4 + ch] + (orig[gi + ch] - src[o4 + ch]) * Math.min(1, f * 0.5);
+          }
+        }
+      }
+      ctx.putImageData(img, reg.x, reg.y);
+      app.view.invalidate(app.doc.active);
+    },
+    move(p) {
+      if (!this.active) return;
+      if (o('liquify').mode === 'push') {
+        const dx = p.x - this.last.x; const dy = p.y - this.last.y;
+        const dist = Math.hypot(dx, dy);
+        const maxStep = Math.max(2, o('liquify').size / 8);
+        const n = Math.max(1, Math.ceil(dist / maxStep));
+        for (let i = 1; i <= n; i++) {
+          const q = { x: this.last.x + (dx * i) / n, y: this.last.y + (dy * i) / n };
+          this.step(q, { x: dx / n, y: dy / n });
+        }
+      }
+      this.last = p;
+    },
+    up() {
+      clearInterval(this.timer);
+      if (!this.active) return;
+      this.active = false;
+      this.orig = null;
+      app.commit('Liquify');
+    },
+    cancel() {
+      clearInterval(this.timer);
+      if (!this.active) return;
+      this.active = false;
+      this.target.ctx.putImageData(this.orig, 0, 0);
+      this.orig = null;
+      app.view.invalidate();
+    },
+    abort() { clearInterval(this.timer); this.active = false; this.orig = null; },
+    overlay: brushOverlay(app, 'liquify'),
+  };
+
+  /* Pen and paths */
+
+  const pen = {
+    id: 'pen', name: 'Pen', key: 'P', icon: 'pen', cursor: 'crosshair',
+    hint: 'Click to add corner points, drag to make curves. Click the first point to close the path, or press Enter to finish. Then choose an action.',
+    defaults: { width: 6 },
+    options: [
+      { id: 'width', label: 'Stroke', type: 'range', min: 1, max: 100, unit: 'px' },
+      { id: 'toSel', label: 'Make Selection', type: 'button', action: () => pen.apply('select') },
+      { id: 'fillP', label: 'Fill', type: 'button', action: () => pen.apply('fill') },
+      { id: 'strokeP', label: 'Stroke', type: 'button', action: () => pen.apply('stroke') },
+      { id: 'clearP', label: 'Clear Path', type: 'button', action: () => pen.clear() },
+    ],
+    animated: false,
+    path() {
+      const pts = this.pts || (app.path && app.path.pts);
+      const closed = this.pts ? false : app.path && app.path.closed;
+      if (!pts || pts.length < 2) return null;
+      return buildPath(pts, closed);
+    },
+    down(p) {
+      if (!this.pts) {
+        if (app.path) app.path = null;
+        this.pts = [];
+      }
+      const f = this.pts[0];
+      if (f && this.pts.length > 2 && Math.hypot(f.x - p.x, f.y - p.y) < 10 / app.view.zoom) { this.finish(true); return; }
+      this.cur = { x: p.x, y: p.y, hin: null, hout: null };
+      this.pts.push(this.cur);
+      this.dragging = true;
+      app.view.request();
+    },
+    move(p) {
+      if (!this.dragging || !this.cur) return;
+      const c = this.cur;
+      if (Math.hypot(p.x - c.x, p.y - c.y) * app.view.zoom < 3) return;
+      c.hout = { x: p.x, y: p.y };
+      c.hin = { x: 2 * c.x - p.x, y: 2 * c.y - p.y };
+      app.view.request();
+    },
+    up() { this.dragging = false; this.cur = null; },
+    finish(closed = false) {
+      if (!this.pts || this.pts.length < 2) { this.pts = null; app.view.request(); return; }
+      app.path = { pts: this.pts, closed };
+      this.pts = null;
+      app.view.request();
+      toast('Path ready. Use Make Selection, Fill or Stroke in the options bar.');
+    },
+    clear() { this.pts = null; app.path = null; app.view.request(); },
+    apply(kind) {
+      if (this.pts) this.finish(kind !== 'stroke');
+      if (!app.path) { toast('Draw a path first'); return; }
+      const d = app.doc;
+      const path = buildPath(app.path.pts, app.path.closed || kind !== 'stroke');
+      if (kind === 'select') {
+        const xs = app.path.pts.flatMap((q) => [q.x, q.hin ? q.hin.x : q.x, q.hout ? q.hout.x : q.x]);
+        const ys = app.path.pts.flatMap((q) => [q.y, q.hin ? q.hin.y : q.y, q.hout ? q.hout.y : q.y]);
+        const b = { x: Math.min(...xs), y: Math.min(...ys) };
+        b.w = Math.max(...xs) - b.x + 1; b.h = Math.max(...ys) - b.y + 1;
+        d.selection = Selection.fromPath(d.width, d.height, path, b);
+        d.selection.bounds = d.selection.computeBounds();
+        if (!d.selection.bounds) d.selection = null;
+        app.emit('selection');
+        app.view.request();
+        return;
+      }
+      const l = d.addLayer(kind === 'fill' ? 'Path Fill' : 'Path Stroke');
+      const x = l.ctx;
+      x.lineJoin = 'round'; x.lineCap = 'round';
+      if (kind === 'fill') { x.fillStyle = app.primary; x.fill(path); } else { x.strokeStyle = app.primary; x.lineWidth = o('pen').width; x.stroke(path); }
+      app.commit(kind === 'fill' ? 'Fill Path' : 'Stroke Path');
+      app.emit('layers');
+    },
+    onKey(e) {
+      if (e.key === 'Enter' && this.pts) { this.finish(false); return true; }
+      if (e.key === 'Escape') { this.clear(); return true; }
+      if ((e.key === 'Backspace' || e.key === 'Delete') && this.pts && this.pts.length) { this.pts.pop(); app.view.request(); return true; }
+      return false;
+    },
+    abort() { this.pts = null; this.dragging = false; },
+    overlay(ctx, view) {
+      const pts = this.pts || (app.path && app.path.pts);
+      if (!pts || !pts.length) return;
+      const S = (q) => ({ x: view.panX + q.x * view.zoom, y: view.panY + q.y * view.zoom });
+      ctx.save();
+      ctx.translate(view.panX, view.panY);
+      ctx.scale(view.zoom, view.zoom);
+      const path = buildPath(pts, !this.pts && app.path && app.path.closed);
+      ctx.lineWidth = 1.5 / view.zoom;
+      ctx.strokeStyle = '#3fd0ff';
+      ctx.stroke(path);
+      ctx.restore();
+      ctx.lineWidth = 1;
+      pts.forEach((q) => {
+        const a = S(q);
+        ['hin', 'hout'].forEach((h) => {
+          if (!q[h]) return;
+          const b = S(q[h]);
+          ctx.strokeStyle = 'rgba(63,208,255,.6)';
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          ctx.fillStyle = '#3fd0ff';
+          ctx.beginPath(); ctx.arc(b.x, b.y, 3, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#fff';
+        ctx.strokeStyle = '#2f6bff';
+        ctx.fillRect(a.x - 4, a.y - 4, 8, 8);
+        ctx.strokeRect(a.x - 4, a.y - 4, 8, 8);
+      });
+      if (this.pts && view.pointer) {
+        const l = S(pts[pts.length - 1]);
+        ctx.strokeStyle = 'rgba(255,255,255,.5)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(view.pointer.x, view.pointer.y); ctx.stroke();
+      }
+    },
+  };
+
   const tools = [
     move, transform, marquee, lasso, wand, crop,
     paintTool('brush', 'Brush', 'B', 'brush', 'paint'),
     paintTool('eraser', 'Eraser', 'E', 'eraser', 'erase'),
-    clone, heal, retouch, smudge,
-    fill, gradient, shape, text, eyedropper, hand, zoom,
+    clone, heal, retouch, smudge, liquify,
+    fill, gradient, shape, pen, text, eyedropper, hand, zoom,
   ];
-  tools.forEach((t) => { app.opts[t.id] = { ...(t.defaults || {}) }; });
+  tools.forEach((t) => {
+    app.opts[t.id] = { ...(t.defaults || {}) };
+    if (!t.abort) {
+      t.abort = function abort() {
+        if (this.s) { cancelAnimationFrame(this.s.raf); this.s = null; }
+        this.t = null; this.drag = null; this.pts = null; this.dragging = false; this.a = null; this.r = null;
+        this.orig = null; this.float = null; this.active = false;
+      };
+    }
+  });
+  text.abort = function abort() {
+    if (this.ta) { this.ta.remove(); this.ta = null; }
+    this.editing = null;
+  };
   return tools;
+}
+
+function pointInPoly(p, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i]; const b = poly[j];
+    if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+// Homography from the unit square to quad q (clockwise from top left).
+function squareToQuad(q) {
+  const [p0, p1, p2, p3] = q;
+  const dx1 = p1.x - p2.x; const dx2 = p3.x - p2.x; const dy1 = p1.y - p2.y; const dy2 = p3.y - p2.y;
+  const sx = p0.x - p1.x + p2.x - p3.x; const sy = p0.y - p1.y + p2.y - p3.y;
+  let g = 0; let h = 0;
+  const den = dx1 * dy2 - dx2 * dy1;
+  if (Math.abs(sx) > 1e-9 || Math.abs(sy) > 1e-9) {
+    g = (sx * dy2 - dx2 * sy) / den;
+    h = (dx1 * sy - sx * dy1) / den;
+  }
+  const a = p1.x - p0.x + g * p1.x; const b = p3.x - p0.x + h * p3.x; const c = p0.x;
+  const d = p1.y - p0.y + g * p1.y; const e = p3.y - p0.y + h * p3.y; const f = p0.y;
+  return (u, v) => { const w = g * u + h * v + 1; return { x: (a * u + b * v + c) / w, y: (d * u + e * v + f) / w }; };
+}
+
+// Draws img into a four point quad with true perspective, using many small triangles.
+export function drawQuad(ctx, img, quad, n = 20) {
+  const H = squareToQuad(quad);
+  const W = img.width; const Ht = img.height;
+  const tri = (s0, s1, s2, d0, d1, d2) => {
+    // Expand the destination triangle slightly to hide seams.
+    const cx = (d0.x + d1.x + d2.x) / 3; const cy = (d0.y + d1.y + d2.y) / 3;
+    const grow = (q) => { const vx = q.x - cx; const vy = q.y - cy; const l = Math.hypot(vx, vy) || 1; return { x: q.x + (vx / l) * 0.6, y: q.y + (vy / l) * 0.6 }; };
+    const e0 = grow(d0); const e1 = grow(d1); const e2 = grow(d2);
+    const den = s0.x * (s2.y - s1.y) - s1.x * s2.y + s2.x * s1.y + (s1.x - s2.x) * s0.y;
+    if (!den) return;
+    const m11 = -(s0.y * (d2.x - d1.x) - s1.y * d2.x + s2.y * d1.x + (s1.y - s2.y) * d0.x) / den;
+    const m12 = (s1.y * d2.y + s0.y * (d1.y - d2.y) - s2.y * d1.y + (s2.y - s1.y) * d0.y) / den;
+    const m21 = (s0.x * (d2.x - d1.x) - s1.x * d2.x + s2.x * d1.x + (s1.x - s2.x) * d0.x) / den;
+    const m22 = -(s1.x * d2.y + s0.x * (d1.y - d2.y) - s2.x * d1.y + (s2.x - s1.x) * d0.y) / den;
+    const dx = (s0.x * (s2.y * d1.x - s1.y * d2.x) + s0.y * (s1.x * d2.x - s2.x * d1.x) + (s2.x * s1.y - s1.x * s2.y) * d0.x) / den;
+    const dy = (s0.x * (s2.y * d1.y - s1.y * d2.y) + s0.y * (s1.x * d2.y - s2.x * d1.y) + (s2.x * s1.y - s1.x * s2.y) * d0.y) / den;
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(e0.x, e0.y); ctx.lineTo(e1.x, e1.y); ctx.lineTo(e2.x, e2.y); ctx.closePath(); ctx.clip();
+    ctx.transform(m11, m12, m21, m22, dx, dy);
+    ctx.drawImage(img, 0, 0);
+    ctx.restore();
+  };
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const u0 = i / n; const u1 = (i + 1) / n; const v0 = j / n; const v1 = (j + 1) / n;
+      const s00 = { x: u0 * W, y: v0 * Ht }; const s10 = { x: u1 * W, y: v0 * Ht }; const s01 = { x: u0 * W, y: v1 * Ht }; const s11 = { x: u1 * W, y: v1 * Ht };
+      const d00 = H(u0, v0); const d10 = H(u1, v0); const d01 = H(u0, v1); const d11 = H(u1, v1);
+      tri(s00, s10, s11, d00, d10, d11);
+      tri(s00, s11, s01, d00, d11, d01);
+    }
+  }
+}
+
+export function buildPath(pts, closed) {
+  const p = new Path2D();
+  pts.forEach((q, i) => {
+    if (!i) { p.moveTo(q.x, q.y); return; }
+    const a = pts[i - 1];
+    const c1 = a.hout || a; const c2 = q.hin || q;
+    p.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, q.x, q.y);
+  });
+  if (closed && pts.length > 2) {
+    const a = pts[pts.length - 1]; const q = pts[0];
+    const c1 = a.hout || a; const c2 = q.hin || q;
+    p.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, q.x, q.y);
+    p.closePath();
+  }
+  return p;
 }
 
 // Bounding box of non transparent pixels.

@@ -63,6 +63,9 @@ export async function readProject(file) {
     layer.blend = l.blend || 'source-over';
     if (l.fx) layer.fx = { ...layer.fx, ...l.fx };
     if (l.text) layer.text = l.text;
+    if (l.adjust) layer.adjust = l.adjust;
+    layer.clip = !!l.clip;
+    layer.locked = !!l.locked;
     if (l.mask) {
       const mimg = await loadImage(l.mask);
       layer.mask = makeCanvas(json.width, json.height);
@@ -78,7 +81,7 @@ export async function readProject(file) {
 export function projectBlob(doc) {
   const json = {
     app: 'Codexus Pixel',
-    format: 2,
+    format: 3,
     name: doc.name,
     width: doc.width,
     height: doc.height,
@@ -90,6 +93,9 @@ export function projectBlob(doc) {
       blend: l.blend,
       fx: l.fx,
       text: l.text,
+      adjust: l.adjust,
+      clip: l.clip,
+      locked: l.locked,
       maskOn: l.maskOn,
       mask: l.mask ? l.mask.toDataURL('image/png') : null,
       data: l.canvas.toDataURL('image/png'),

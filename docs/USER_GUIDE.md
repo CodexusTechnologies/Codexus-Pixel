@@ -48,6 +48,28 @@ Press <kbd>T</kbd> and click on the image, then type. Change the font, size, wei
 
 Use the mask button under the Layers panel to add a mask (from the selection if there is one). While the mask thumbnail is highlighted, the Brush reveals and the Eraser hides. Shift click the mask thumbnail to turn it off. Use the fx button for drop shadow, stroke and outer glow.
 
+## Adjustment layers
+
+Click the half circle button under the Layers panel, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>, and choose an adjustment. It changes everything below it without touching any pixels. Double click the layer to change its settings, paint on its mask to limit where it applies, or hide it to compare. If a selection is active, the new adjustment only applies inside it.
+
+## Clipping masks and locks
+
+Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd> to clip the active layer to the shape of the layer below, for example to fill text with a photo. Click the lock icon on a layer, or press <kbd>Ctrl</kbd>+<kbd>/</kbd>, to protect it from changes.
+
+## Photoshop files and tabs
+
+Open PSD files like any image. Layers, masks, opacity, blend modes, visibility and clipping are kept. Choose **File**, then **Save as Photoshop (.psd)** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) to save one. Every image opens in its own tab, and <kbd>Ctrl</kbd>+<kbd>W</kbd> closes the current one.
+
+## Pen, Liquify and Distort
+
+* **Pen** (<kbd>P</kbd>): click for corners and drag for curves. Click the first point to close the path, then use Make Selection, Fill or Stroke in the options bar
+* **Liquify** (<kbd>Y</kbd>): choose Push, Bloat, Pinch, Twirl or Restore and paint
+* **Distort**: in Free Transform, tick Distort and drag any corner on its own to fit a design onto a screen, a box or a wall
+
+## Rulers, guides and the Info panel
+
+Press <kbd>Ctrl</kbd>+<kbd>R</kbd> for rulers and drag from a ruler to create a guide. Drag a guide with the Move tool to reposition it, or off the image to remove it. Selections, crops, shapes, gradients, text and paths snap to guides, edges and the center. Open the **Info and Histogram** panel for live RGB values under the pointer.
+
 ## Working with selections
 
 Use **Marquee** (<kbd>M</kbd>) for rectangles and ellipses, **Lasso** (<kbd>L</kbd>) for freehand and polygon shapes and **Magic Wand** (<kbd>W</kbd>) for areas of similar color. Hold Shift to add to the selection and Alt to subtract. While a selection is active, painting, filling, adjustments, filters, looks, copy and clear only affect that area. The **Select** menu offers Inverse, Subject, Feather, Expand and Contract. Use **Move** to drag selected pixels and **Free Transform** (<kbd>Ctrl</kbd>+<kbd>T</kbd>) to scale or rotate them. Press <kbd>Ctrl</kbd>+<kbd>D</kbd> to remove the selection.
@@ -87,6 +109,9 @@ On macOS use <kbd>⌘</kbd> wherever <kbd>Ctrl</kbd> is shown.
   <tr><td>Marquee, Lasso, Magic Wand</td><td><kbd>M</kbd> <kbd>L</kbd> <kbd>W</kbd></td></tr>
   <tr><td>Brush, Eraser, Paint Bucket, Gradient</td><td><kbd>B</kbd> <kbd>E</kbd> <kbd>G</kbd> <kbd>K</kbd></td></tr>
   <tr><td>Clone Stamp, Spot Healing, Retouch, Smudge</td><td><kbd>S</kbd> <kbd>J</kbd> <kbd>O</kbd> <kbd>R</kbd></td></tr>
+  <tr><td>Liquify, Pen</td><td><kbd>Y</kbd> <kbd>P</kbd></td></tr>
+  <tr><td>New adjustment layer, Clipping mask, Lock</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd>, <kbd>Ctrl</kbd>+<kbd>/</kbd></td></tr>
+  <tr><td>Save as PSD, Close tab, Rulers</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>, <kbd>Ctrl</kbd>+<kbd>W</kbd>, <kbd>Ctrl</kbd>+<kbd>R</kbd></td></tr>
   <tr><td>Remove Background, Select Subject</td><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd>, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd></td></tr>
   <tr><td>Free Transform, Curves, Content Aware Fill</td><td><kbd>Ctrl</kbd>+<kbd>T</kbd>, <kbd>Ctrl</kbd>+<kbd>M</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td></tr>
   <tr><td>Inverse selection, Feather</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd>, <kbd>Shift</kbd>+<kbd>F6</kbd></td></tr>

@@ -1,7 +1,7 @@
 {
   "name": "codexus-pixel",
   "productName": "Codexus Pixel",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Codexus Pixel: professional photo editing and design by Codexus Technologies.",
   "author": {
     "name": "Codexus Technologies",
@@ -25,12 +25,13 @@
     "ios": "vite build && cap sync ios && cap open ios",
     "harmony:sync": "vite build && node scripts/sync-harmony.mjs",
     "screenshots": "vite build && python3 scripts/screenshots.py",
-    "test": "python3 tests/smoke_test.py && python3 tests/features_test.py"
+    "test": "python3 tests/smoke_test.py && python3 tests/features_test.py && python3 tests/pro_test.py && python3 tests/audit_test.py"
   },
   "dependencies": {
     "@capacitor/core": "8.3.8",
     "@capacitor/filesystem": "8.1.6",
     "@capacitor/share": "8.0.3",
+    "ag-psd": "^34.2.4",
     "onnxruntime-web": "1.31.1"
   },
   "devDependencies": {

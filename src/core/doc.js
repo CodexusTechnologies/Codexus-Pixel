@@ -2,6 +2,7 @@
 import { Selection } from './selection.js';
 
 import { makeCanvas, ctx2d, cloneCanvas } from './canvas.js';
+import { applyAdjustmentLayer } from '../engine/adjust.js';
 
 export { makeCanvas, ctx2d, cloneCanvas };
 
@@ -51,6 +52,9 @@ export class Layer {
     this.maskOn = true;
     this.fx = defaultFx();
     this.text = null; // live text settings, when this is a text layer
+    this.adjust = null; // { type, params } when this is an adjustment layer
+    this.clip = false; // clipped to the layer below
+    this.locked = false;
   }
 
   static fromCanvas(src, name) {
@@ -71,6 +75,9 @@ export class Layer {
     this.maskOn = o.maskOn;
     this.fx = JSON.parse(JSON.stringify(o.fx));
     this.text = o.text ? { ...o.text } : null;
+    this.adjust = o.adjust ? JSON.parse(JSON.stringify(o.adjust)) : null;
+    this.clip = !!o.clip;
+    this.locked = !!o.locked;
   }
 }
 
@@ -124,7 +131,7 @@ export function renderText(layer) {
 }
 
 // Draws one layer, with its mask and styles, into a reusable scratch canvas when needed.
-const scratch = { a: null, b: null };
+const scratch = { a: null, b: null, c: null };
 function scratchCanvas(key, w, h) {
   let c = scratch[key];
   if (!c || c.width !== w || c.height !== h) { c = makeCanvas(w, h); scratch[key] = c; }
@@ -253,6 +260,7 @@ export class Doc {
 
   // Bakes mask and styles into the pixels and turns text into pixels.
   rasterize(l = this.layer) {
+    if (l.adjust) return;
     const src = layerSource(l, l.canvas);
     if (src !== l.canvas) {
       const c = cloneCanvas(src);
@@ -267,13 +275,32 @@ export class Doc {
     if (this.active === 0) return false;
     const top = this.layer;
     const below = this.layers[this.active - 1];
+    if (below.adjust) return false;
     this.rasterize(below);
     if (top.visible) {
       const x = below.ctx;
       x.save();
       x.globalAlpha = top.opacity;
-      x.globalCompositeOperation = top.blend;
-      x.drawImage(layerSource(top, top.canvas), 0, 0);
+      if (top.adjust) {
+        const adj = makeCanvas(this.width, this.height);
+        const img = below.ctx.getImageData(0, 0, this.width, this.height);
+        applyAdjustmentLayer(img, top.adjust);
+        ctx2d(adj).putImageData(img, 0, 0);
+        if (top.mask && top.maskOn) { const ax = ctx2d(adj); ax.globalCompositeOperation = 'destination-in'; ax.drawImage(top.mask, 0, 0); }
+        x.globalCompositeOperation = 'source-atop';
+        x.drawImage(adj, 0, 0);
+      } else {
+        x.globalCompositeOperation = top.blend;
+        let src = layerSource(top, top.canvas);
+        if (top.clip) {
+          const t = cloneCanvas(src);
+          const tx = ctx2d(t);
+          tx.globalCompositeOperation = 'destination-in';
+          tx.drawImage(below.canvas, 0, 0);
+          src = t;
+        }
+        x.drawImage(src, 0, 0);
+      }
       x.restore();
     }
     this.layers.splice(this.active, 1);
@@ -291,16 +318,70 @@ export class Doc {
     x.globalAlpha = 1;
     x.globalCompositeOperation = 'source-over';
     x.clearRect(0, 0, c.width, c.height);
+    let base = null; // pixels of the layer that clipped layers above are clipped to
     this.layers.forEach((l, i) => {
-      if (!l.visible) return;
-      const pixels = override && override.index === i && override.canvas ? override.canvas : l.canvas;
-      const src = layerSource(override && override.index === i && override.mask ? { ...l, mask: override.mask, maskOn: true, fx: l.fx } : l, pixels);
+      const nextClips = this.layers[i + 1] && this.layers[i + 1].clip;
+      if (!l.visible) { if (!l.clip) base = null; return; }
+      const ov = override && override.index === i ? override : null;
+      let src;
+      if (l.adjust) {
+        src = this.adjustedBelow(c, l, i, ov);
+      } else {
+        const pixels = ov && ov.canvas ? ov.canvas : l.canvas;
+        src = layerSource(ov && ov.mask ? { ...l, mask: ov.mask, maskOn: true, fx: l.fx } : l, pixels);
+      }
+      if (l.clip && base) {
+        const t = scratchCanvas('c', c.width, c.height);
+        const tx = ctx2d(t);
+        tx.drawImage(src, 0, 0);
+        tx.globalCompositeOperation = 'destination-in';
+        tx.drawImage(base, 0, 0);
+        src = t;
+      } else if (!l.clip) {
+        base = nextClips ? cloneCanvas(src) : null;
+      }
       x.globalAlpha = l.opacity;
-      x.globalCompositeOperation = l.blend;
+      x.globalCompositeOperation = l.adjust && l.blend === 'source-over' ? 'source-atop' : l.blend;
       x.drawImage(src, 0, 0);
     });
     x.restore();
     return c;
+  }
+
+  // The image below an adjustment layer with that adjustment applied, limited by its mask.
+  adjustedBelow(below, l, i, ov) {
+    this._adj = this._adj || new Map();
+    const key = `${this.rev || 0}`;
+    const cached = this._adj.get(l.id);
+    let out;
+    if (cached && cached.key === key && i < (this.partialFrom ?? Infinity) && cached.canvas.width === this.width && cached.canvas.height === this.height) {
+      out = cached.canvas;
+    } else {
+      out = makeCanvas(this.width, this.height);
+      const ox = ctx2d(out);
+      const img = ctx2d(below).getImageData(0, 0, this.width, this.height);
+      applyAdjustmentLayer(img, l.adjust);
+      ox.putImageData(img, 0, 0);
+      this._adj.set(l.id, { key, canvas: out });
+    }
+    const mask = ov && ov.mask ? ov.mask : (l.mask && l.maskOn ? l.mask : null);
+    if (!mask) return out;
+    const t = scratchCanvas('a', this.width, this.height);
+    const tx = ctx2d(t);
+    tx.drawImage(out, 0, 0);
+    tx.globalCompositeOperation = 'destination-in';
+    tx.drawImage(mask, 0, 0);
+    return t;
+  }
+
+  addAdjustment(adjust, name) {
+    const l = this.addLayer(name);
+    l.adjust = adjust;
+    l.mask = makeCanvas(this.width, this.height);
+    const m = ctx2d(l.mask);
+    m.fillStyle = '#fff';
+    m.fillRect(0, 0, this.width, this.height);
+    return l;
   }
 
   flatten() {

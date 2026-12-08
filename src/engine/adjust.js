@@ -397,3 +397,26 @@ export function histogram(img) {
   for (let i = 0; i < d.length; i += 4) if (d[i + 3]) h[Math.round(luma(d[i], d[i + 1], d[i + 2]))]++;
   return h;
 }
+
+// Adjustment layers: every adjustment plus Curves and the one click ones, applied live.
+export const ADJUSTMENT_LAYER_TYPES = [
+  ['curves', 'Curves'],
+  ...ADJUSTMENTS.map((a) => [a.id, a.name]),
+  ['invert', 'Invert'],
+  ['grayscale', 'Black and White'],
+  ['sepia', 'Sepia'],
+];
+
+export function adjustmentName(type) {
+  const t = ADJUSTMENT_LAYER_TYPES.find((x) => x[0] === type);
+  return t ? t[1] : 'Adjustment';
+}
+
+export function applyAdjustmentLayer(img, adjust) {
+  if (!adjust) return;
+  const { type, params } = adjust;
+  if (type === 'curves') { if (params && params.curves) applyCurves(img, params.curves); return; }
+  if (QUICK[type]) { QUICK[type](img); return; }
+  const def = ADJUSTMENTS.find((a) => a.id === type);
+  if (def) def.apply(img, { ...defaults(def), ...params });
+}

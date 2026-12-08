@@ -93,7 +93,12 @@ export class View {
     return { x: (p.x - this.panX) / this.zoom, y: (p.y - this.panY) / this.zoom };
   }
 
-  invalidate() {
+  // fromIndex: only layers at or above this index changed (lets adjustment layers reuse their cache).
+  invalidate(fromIndex) {
+    const d = this.app.doc;
+    if (d) {
+      if (fromIndex === undefined) { d.rev = (d.rev || 0) + 1; d.partialFrom = Infinity; } else d.partialFrom = Math.min(d.partialFrom ?? Infinity, fromIndex);
+    }
     this.compDirty = true;
     this.request();
   }
@@ -160,6 +165,8 @@ export class View {
     if (this.app.showGrid) this.drawGrid(d);
     if (d.selection) this.drawSelection(d.selection);
 
+    this.drawGuides(d);
+    if (this.app.showRulers) this.drawRulers(d);
     if (this.app.onRender) this.app.onRender();
     const tool = this.app.tool;
     if (tool && tool.overlay) {
@@ -176,6 +183,64 @@ export class View {
       w: r.w * this.zoom,
       h: r.h * this.zoom,
     };
+  }
+
+  drawGuides(d) {
+    if (!d.guides || !d.guides.length || this.app.showGuides === false) return;
+    const { ctx } = this;
+    ctx.save();
+    ctx.strokeStyle = '#ff3fb4';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    d.guides.forEach((g) => {
+      if (g.v) { const x = Math.round(this.panX + g.pos * this.zoom) + 0.5; ctx.moveTo(x, 0); ctx.lineTo(x, this.cssH); } else { const y = Math.round(this.panY + g.pos * this.zoom) + 0.5; ctx.moveTo(0, y); ctx.lineTo(this.cssW, y); }
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawRulers() {
+    const { ctx } = this;
+    const R = 20;
+    ctx.save();
+    ctx.fillStyle = '#151c30';
+    ctx.fillRect(0, 0, this.cssW, R);
+    ctx.fillRect(0, 0, R, this.cssH);
+    ctx.strokeStyle = '#4a5578';
+    ctx.fillStyle = '#8b96b4';
+    ctx.font = '9px Inter, system-ui, sans-serif';
+    ctx.lineWidth = 1;
+    const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000];
+    const step = steps.find((s) => s * this.zoom >= 50) || 10000;
+    const minor = step / 5;
+    ctx.beginPath();
+    const x0 = Math.floor(-this.panX / this.zoom / minor) * minor;
+    for (let v = x0; this.panX + v * this.zoom < this.cssW; v += minor) {
+      const x = Math.round(this.panX + v * this.zoom) + 0.5;
+      if (x < R) continue;
+      const major = Math.abs(v % step) < 1e-6;
+      ctx.moveTo(x, R); ctx.lineTo(x, major ? 4 : 14);
+      if (major) ctx.fillText(String(Math.round(v)), x + 2, 10);
+    }
+    const y0 = Math.floor(-this.panY / this.zoom / minor) * minor;
+    for (let v = y0; this.panY + v * this.zoom < this.cssH; v += minor) {
+      const y = Math.round(this.panY + v * this.zoom) + 0.5;
+      if (y < R) continue;
+      const major = Math.abs(v % step) < 1e-6;
+      ctx.moveTo(R, y); ctx.lineTo(major ? 4 : 14, y);
+      if (major) { ctx.save(); ctx.translate(10, y + 2); ctx.rotate(-Math.PI / 2); ctx.fillText(String(Math.round(v)), 0, 0); ctx.restore(); }
+    }
+    ctx.stroke();
+    if (this.pointer) {
+      ctx.strokeStyle = '#3fd0ff';
+      ctx.beginPath();
+      ctx.moveTo(this.pointer.x + 0.5, 0); ctx.lineTo(this.pointer.x + 0.5, R);
+      ctx.moveTo(0, this.pointer.y + 0.5); ctx.lineTo(R, this.pointer.y + 0.5);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#0f1424';
+    ctx.fillRect(0, 0, R, R);
+    ctx.restore();
   }
 
   drawGrid(d) {

@@ -91,6 +91,8 @@ npm run build
 pip install playwright && python3 -m playwright install chromium
 python3 tests/smoke_test.py
 python3 tests/features_test.py
+python3 tests/pro_test.py
+python3 tests/audit_test.py
 ```
 
 ## Screenshots
